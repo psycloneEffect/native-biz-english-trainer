@@ -12,18 +12,27 @@
 
 ## [Unreleased]
 
+### 追加予定
+- Claude API 呼び出しのタイムアウト（課題3）
+
+## [0.9.0] - 2026-11-28
+
 ### 追加
+- 結果欄の「閉じる」ボタンの右横に「閉じたら入力をクリア」トグルを追加。ONのとき、
+  「閉じる」でシチュエーション・つい言ってしまう表現・ネイティブならこう言う の3欄を消す。
+  既定はOFFで、設定はブラウザ（localStorage `trainer-clear-on-close`）に保存する
+- `tests/public/` に画面側モジュールのテストを追加（`node:test`、依存なし）。
+  `public/prefs.js` の設定の読み書きと、`public/shared/schema.js` の検証・Markdown 組み立てを確かめる
 - PR ごとの版チェック（`.github/workflows/version-check.yml`）。2つの版の定数の一致、
   CHANGELOG の節の有無、コードを変えたのに版を上げていないか、を確かめる
 - main に反映された版へのタグの自動付与と、MINOR / MAJOR の Release 下書きの自動作成
   （`.github/workflows/release.yml`）。Workers Builds が成功したコミットにだけタグを付ける
 
 ### 変更
+- ファイル番号と「閉じたら入力をクリア」の保存処理を `public/app.js` から `public/prefs.js` に切り出した。
+  `app.js` は React の UMD 前提で `node:test` から読めないため。保存キー名と挙動は変えていない
 - README を利用者向けの使い方に書き直し、構成・デプロイ・設定・版の管理は
   `docs/DEVELOPMENT.md` に移した
-
-### 追加予定
-- Claude API 呼び出しのタイムアウト（課題3）
 
 ## [0.8.1] - 2026-10-27
 
@@ -157,7 +166,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.0
 [0.8.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.8.1
 [0.8.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.8.0
 [0.7.2]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.7.2
