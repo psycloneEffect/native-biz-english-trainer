@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.9.0";
+const APP_VERSION = "0.9.1";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -296,7 +296,7 @@ function App() {
 
       <label class="field ok">
         <span>ネイティブならこう言う<span class="opt">空欄なら探します</span></span>
-        <input value=${native} onInput=${(e) => setNative(e.target.value)} placeholder="" autocomplete="off" spellcheck="false"
+        <input value=${native} onInput=${(e) => setNative(e.target.value)} placeholder="Way to go!" autocomplete="off" spellcheck="false"
           onKeyDown=${(e) => { if (e.key === "Enter" && canAsk) ask(); }} />
         <${ClearButton} show=${!!native && !busy} label="ネイティブ表現" onClear=${() => setNative("")} />
       </label>

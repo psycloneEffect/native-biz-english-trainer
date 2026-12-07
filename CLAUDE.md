@@ -35,7 +35,7 @@ Reply to the user in Japanese, including subagent reports.
 
 ## Do not change without asking
 
-- Worker `name` in `wrangler.jsonc`: renaming creates a new Worker and loses its Secrets. The spelling `trainner` is intentional for this reason.
+- Worker `name` in `wrangler.jsonc`: it must match the Worker name in the Cloudflare dashboard (`native-biz-english-trainner` since 2026-12-07). Changing it here alone creates a new Worker and loses its Secrets.
 - KV binding name `QUOTA`, which `worker/quota.js` reads.
 - localStorage key `trainer-next-no`: renaming resets users' file numbering.
 - Anything that raises API cost: `MAX_DICTIONARY_LOOKUPS`, `MAX_CONTINUATIONS`, `max_tokens`, `MAX_INPUT_LEN`, `DICT_DOMAINS`, and the quota limits.
