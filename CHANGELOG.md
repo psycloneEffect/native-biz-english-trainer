@@ -22,7 +22,7 @@
   空になっていたプレースホルダーを元の例文に戻した。入力すると消える
 
 ### 変更
-- Worker 名を `native-english-trainner` から `native-biz-english-trainner` に変更した。
+- Worker 名を `native-english-trainner` から `native-biz-english-trainer` に変更した。
   ダッシュボードでのリネームに `wrangler.jsonc` の `name` を合わせたもの
 
 ## [0.9.0] - 2026-11-28
