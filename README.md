@@ -4,7 +4,7 @@
 場面とその表現を入れると、なぜ不自然に聞こえるのか、相手にどう受け取られるのか、
 代わりに何と言えばいいのかを、1件のノート（Markdown）にまとめます。
 
-**URL: https://native-english-trainner.ai-builds-lab.workers.dev/**
+**URL: https://native-biz-english-trainer.ai-builds-lab.workers.dev/**
 
 所内限定のツールです。IDとパスワードは、共有した人から受け取ってください。
 

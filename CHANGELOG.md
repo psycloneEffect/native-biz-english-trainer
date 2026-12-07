@@ -24,6 +24,7 @@
 ### 変更
 - Worker 名を `native-english-trainner` から `native-biz-english-trainer` に変更した。
   ダッシュボードでのリネームに `wrangler.jsonc` の `name` を合わせたもの
+  Worker 名の変更に伴い、公開URLが https://native-biz-english-trainer.ai-builds-lab.workers.dev/ に変わった
 
 ## [0.9.0] - 2026-11-28
 
