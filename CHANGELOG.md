@@ -15,6 +15,12 @@
 ### 追加予定
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.9.1] - 2026-12-07
+
+### 修正
+- 「ネイティブならこう言う」欄の例文（`Way to go!`）がグレーで表示されなくなっていた問題。
+  空になっていたプレースホルダーを元の例文に戻した。入力すると消える
+
 ## [0.9.0] - 2026-11-28
 
 ### 追加
@@ -166,7 +172,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.1
 [0.9.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.0
 [0.8.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.8.1
 [0.8.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.8.0
