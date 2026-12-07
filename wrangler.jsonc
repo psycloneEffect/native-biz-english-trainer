@@ -1,7 +1,7 @@
 {
   // 公開URLになる名前。workers.dev のサブドメインがそのままこの値になる。
   // 変更すると別のWorkerが新規作成され、Secretも引き継がれない。
-  "name": "native-english-trainner",
+  "name": "native-biz-english-trainner",
   "main": "worker/index.js",
   "compatibility_date": "2025-02-01",
   "assets": {
