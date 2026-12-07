@@ -1,7 +1,9 @@
 {
   // 公開URLになる名前。workers.dev のサブドメインがそのままこの値になる。
-  // 変更すると別のWorkerが新規作成され、Secretも引き継がれない。
-  "name": "native-english-trainner",
+  // ダッシュボード上の Worker 名と一致させる。ここだけ変えて deploy すると
+  // 別のWorkerが新規作成され、Secretも引き継がれない。
+  // 2026-12-07 にダッシュボードで native-english-trainner からリネーム済み。
+  "name": "native-biz-english-trainner",
   "main": "worker/index.js",
   "compatibility_date": "2025-02-01",
   "assets": {
