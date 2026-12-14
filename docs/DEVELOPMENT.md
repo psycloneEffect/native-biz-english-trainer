@@ -57,9 +57,10 @@ web search は API では既定で有効。管理者が無効化していない�
 
 以降、main にコミットするたび自動で再デプロイされる。
 
-ブランチへのコミットではプレビュー用のビルドが走るが、このリポジトリでは毎回失敗している
-（main へのビルドは成功する）。原因は未確定。不要なら Settings → Build で
-non-production branch builds を無効にすると、PR に失敗の印が付かなくなる。
+ブランチへのコミットでは、プレビュー用のビルドが Preview command（`npx wrangler preview`）で走る。
+このコマンドは `wrangler.jsonc` に `previews` ブロックが無いと失敗するため、空の `"previews": {}` を置いている。
+Previews は本番の設定も Secret も引き継がないので、プレビュー版ではログインや生成は動かない
+（本番の実行回数枠と API 料金を使わないための意図的な状態）。
 
 ### 3. Secret を登録する（必須4件・任意2件）
 

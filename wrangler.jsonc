@@ -31,7 +31,11 @@
     "ADMIN_DAILY_LIMIT": "100"
   },
 
-  // #PR20 npx wrangler previewが勝手に動く問題対策（値はnullにしておく）
+  // PR ブランチのビルドは Preview command（npx wrangler preview）で動き、
+  // このブロックが無いと必ず失敗する。Previews は本番の設定も Secret も引き継がない。
+  // 空にしておくと、プレビュー版は KV も API キーも持たず、ログインや生成は動かないが、
+  // 本番の実行回数枠と API 料金を一切使わない。プレビューで動作確認したくなったら、
+  // 本番とは別の KV と Secret を用意してからここに書く。
   "previews": {}
 
   // 以下はダッシュボードの Settings > Variables and Secrets で Secret として登録する。
