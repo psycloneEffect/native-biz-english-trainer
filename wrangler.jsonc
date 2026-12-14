@@ -27,7 +27,10 @@
     // 管理者の1日あたり上限。未設定なら管理者は無制限。
     // 管理者を有効にするには ADMIN_USERNAME / ADMIN_PASSWORD を Secret に登録する。
     "ADMIN_DAILY_LIMIT": "100"
-  }
+  },
+
+  // #PR20 npx wrangler previewが勝手に動く問題対策（値はnullにしておく）
+  "previews": {}
 
   // 以下はダッシュボードの Settings > Variables and Secrets で Secret として登録する。
   // このファイルには絶対に書かない（リポジトリに平文で残るため）。
