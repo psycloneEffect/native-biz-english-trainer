@@ -15,6 +15,68 @@
 ### 追加予定
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.10.0] - 2026-12-15
+
+### 移行手順（デプロイ担当者向け）
+- **全員の再ログインが必要。** セッション形式に `v: 2` を足したため、発行済みの Cookie は
+  すべて無効になる。管理者も、更新後に一度ログインし直す
+- **共有アカウントは使えなくなる。** 共有アカウントの利用者には、会員登録をするよう案内する
+- **Secret `APP_USERNAME` / `APP_PASSWORD` は不要になった。** ダッシュボードに残っていても
+  使われないので、削除してよい
+- 必須の Secret は `SESSION_SECRET` と `ANTHROPIC_API_KEY` の2件。管理者（`ADMIN_USERNAME` /
+  `ADMIN_PASSWORD`）は従来どおり任意
+- 会員情報は KV（`QUOTA`）に保存するため、**KV が設定されていることが前提**。
+  KV が無いと、会員のログイン・登録と生成は `auth_not_configured` / `quota_not_configured` で止まる
+  （管理者のログインだけは KV が無くても通る）
+
+### 追加
+- 会員登録。誰でも登録でき、承認も招待コードも要らない。登録するとそのままログインし、
+  すぐに生成できる。ログイン画面から会員登録の画面に切り替える
+- `POST /api/register`（`username` と `password`）。エラーコードは `invalid_username`
+  （半角英小文字・数字・`_`・`-` の3〜32文字。大文字は小文字にする）、`invalid_password`
+  （8〜128文字）、`username_taken`、`registration_limited`（同じ接続元から1日3件まで）、
+  `auth_not_configured`（KV が無い）。`Content-Type: application/json` のときだけ受け付け、
+  それ以外は 400 `invalid_body`（クロスサイトのフォーム送信を防ぐため）
+- `storage_unavailable`（503）。KV の障害時に `/api/login` と `/api/register` が返す。
+  画面には「一時的にログインや登録ができません。しばらくしてから再度お試しください。」と出る
+- `ADMIN_USERNAME` と同じ名前でも会員登録できる。拒否すると回数制限なしで管理者IDを調べられるため。
+  ログインは管理者を先に判定するので、同名の会員がいても実害はない
+- 会員情報を KV に保存する（キー接頭辞 `user:`）。パスワードは PBKDF2-SHA-256
+  （10000 回、salt 付き）のハッシュだけを保存する（`worker/users.js`）。反復回数は会員ごとに
+  保存するので、有料プランに移ったあとで増やしても既存の会員はログインできる
+
+### 変更
+- 実行回数の上限 `PER_CLIENT_LIMIT`（既定10回）を、接続元IPごとだけから**会員ごと＋接続元ごと**
+  の2つに変えた。判定の順は 全体（`DAILY_LIMIT`）→ 会員 → 接続元。vars の名前は据え置いた。
+  1つの接続元が使えるのは1日10回まで（全体30回のうち）。代償として、同じ回線（同じ会社など）の
+  会員どうしは接続元の枠を分け合う。IPv6 は /64 単位でまとめる（一時アドレスで登録上限・生成上限を
+  すり抜けられないようにするため）
+- `quota_exceeded` の `scope` に `user`（会員ごと）を追加した（`client` は接続元ごととして残る）。
+  `client` の画面文言は「本日のこの接続元（回線）の実行回数の上限に達しました。同じ回線の会員と枠を共有しています。」
+- API の `quota` は `{ user, client, total }` になった。画面の残り回数は、会員と接続元の少ない方を表示する
+- セッションの確認で `SESSION_SECRET` だけを必須にした（`APP_*` は見ない）
+- `/api/login` に JSON として `null` や非オブジェクトの本文を送ったときの応答が、
+  401 `invalid_credentials` から 400 `invalid_body` に変わった
+- 128文字を超えるパスワードでのログインは、切り詰めずに失敗させる
+
+### 削除
+- 共有アカウント（Secret `APP_USERNAME` / `APP_PASSWORD`）
+
+### 既知の制約（受け入れ済み）
+- 登録に承認がないため、外部の人も登録して全体枠（`DAILY_LIMIT`）を使える。
+  IP ごとの登録上限（1日3件）は量産を遅らせるだけ。会員を量産しても、接続元ごとの生成上限
+  （1日10回）があるので、1つの接続元が全体枠を使い切ることはない
+- PBKDF2 の反復回数は 10000 回で、推奨値より弱い。Workers の Free プランは CPU 時間が
+  1リクエスト 10ms までで、10万回では約16msかかり、ログインと登録がエラー 1102 になるおそれがあるため。
+  ハッシュが漏れるのは KV（Cloudflare アカウント）が侵害された場合に限られる、として受け入れた。
+  有料プランに移ったら増やしてよい
+- 同じ名前の同時登録は、KV が不可分でないため上書きされうる
+- ログイン試行回数の制限は従来どおりない
+- 会員のパスワード変更・削除の手段はない。必要なら KV の `user:` キー（ユーザー名は平文）を直接操作する。
+  キーを消しても発行済みのセッションは最大7日間有効なので、すぐ失効させたいときは
+  `SESSION_SECRET` を差し替える（全員が再ログインになる）。同じ名前で再登録した別人とは、
+  その日の実行回数の枠も共有される
+
 ## [0.9.1] - 2026-12-07
 
 ### 修正
@@ -177,7 +239,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.0
 [0.9.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.1
 [0.9.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.0
 [0.8.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.8.1

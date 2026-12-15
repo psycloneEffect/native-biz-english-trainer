@@ -17,13 +17,16 @@
   // binding は必ず QUOTA にする。worker/quota.js が env.QUOTA を読むため、
   // ダッシュボードが例示する KV_BINDING のままだと quota_not_configured になる。
   // id は KV Namespace の ID（秘密情報ではない）。
+  // 0.10.0 から会員情報（キー接頭辞 user:）もこの KV に保存する。消すと全会員が失われる。
   "kv_namespaces": [
     { "binding": "QUOTA", "id": "c984207846054c8c9dab0723346ad3e1" }
   ],
 
   "vars": {
     "MODEL": "claude-sonnet-5",
-    // 1日あたりの実行回数。全体と、端末ごと。KVを有効にしてから効く。
+    // 1日あたりの実行回数。全体と、会員ごと・接続元（IP）ごと。KVを有効にしてから効く。
+    // PER_CLIENT_LIMIT は 0.10.0 から会員ごとと接続元ごとの両方に同じ値で効く。
+    // 接続元ごとも残すのは、1人が会員を量産して全体の枠を使い切るのを防ぐため。
     "DAILY_LIMIT": "30",
     "PER_CLIENT_LIMIT": "10",
     // 管理者の1日あたり上限。未設定なら管理者は無制限。
@@ -41,9 +44,9 @@
   // 以下はダッシュボードの Settings > Variables and Secrets で Secret として登録する。
   // このファイルには絶対に書かない（リポジトリに平文で残るため）。
   //   ANTHROPIC_API_KEY  Claude Console の APIキー
-  //   APP_USERNAME       ログインID
-  //   APP_PASSWORD       ログインパスワード
   //   SESSION_SECRET     セッション署名用のランダム文字列（32文字以上）
+  // APP_USERNAME / APP_PASSWORD（共有アカウント）は 0.10.0 で廃止した。会員登録に置き換えたため、
+  // ダッシュボードに残っていても使われない。削除してよい。
   //   ADMIN_USERNAME     （任意）管理者のログインID
   //   ADMIN_PASSWORD     （任意）管理者のパスワード。共有パスワードとは別の強い値にする
 }
