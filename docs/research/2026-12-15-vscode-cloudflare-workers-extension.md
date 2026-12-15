@@ -95,11 +95,11 @@ CLAUDE.md により `npx wrangler@4` は main session が実行する。`wrangle
 
 ## Sources
 
-- https://marketplace.visualstudio.com/items?itemName=cloudflare.cloudflare-workers-bindings-extension: 表示名「Cloudflare Workers」、発行者 Cloudflare、0.0.10、説明文、インストール数、リポジトリ欄（github.com/cloudflare/workers-sdk）。changelog・機能一覧・コマンドは無し
-- https://newreleases.io/project/github/cloudflare/workers-sdk/release/cloudflare-workers-bindings-extension@0.0.8: 0.0.8 の changelog（bindings view の追加、binding 追加 UI の PR #7591、wrangler.toml / wrangler.jsonc を読むこと）。日付は「24 months ago」のみ
-- https://github.com/cloudflare/workers-sdk/issues/10973: 発行者検証の issue。2025-10-14 に "not planned" で閉じられ、maintainer が「実験で、進めない方針」と回答
-- https://developers.cloudflare.com/workers/wrangler/migration/update-v3-to-v4/: Wrangler v4 の KV コマンドが既定でローカルになり、`--remote` が必要という記述と、`wrangler kv key get --binding MY_KV "my-key" --remote` の例
-- https://developers.cloudflare.com/workers/wrangler/commands/kv/: `kv key get / list` のフラグ（--binding、--namespace-id、--preview、--local、--remote）。`kv namespace create` の `--update-config` と `--use-remote`
-- https://developers.cloudflare.com/workers/wrangler/commands/workers/: `wrangler tail` のフラグ一覧（--format、--status、--method、--search、--sampling-rate、--header、--ip、--version-id）
-- https://developers.cloudflare.com/workers/wrangler/commands/general/: `wrangler login` は OAuth でブラウザを開く。トークンは平文 TOML に保存（`--use-keyring` で変更可）。`CLOUDFLARE_API_TOKEN` が優先
-- https://secure.software/vscode/packages/cloudflare/cloudflare-workers-bindings-extension: 0.0.10、リポジトリ欄、インストール数（第三者の表示。機能の記述なし）
+- <https://marketplace.visualstudio.com/items?itemName=cloudflare.cloudflare-workers-bindings-extension>: 表示名「Cloudflare Workers」、発行者 Cloudflare、0.0.10、説明文、インストール数、リポジトリ欄（github.com/cloudflare/workers-sdk）。changelog・機能一覧・コマンドは無し
+- <https://newreleases.io/project/github/cloudflare/workers-sdk/release/cloudflare-workers-bindings-extension@0.0.8>: 0.0.8 の changelog（bindings view の追加、binding 追加 UI の PR #7591、wrangler.toml / wrangler.jsonc を読むこと）。日付は「24 months ago」のみ
+- <https://github.com/cloudflare/workers-sdk/issues/10973>: 発行者検証の issue。2025-10-14 に "not planned" で閉じられ、maintainer が「実験で、進めない方針」と回答
+- <https://developers.cloudflare.com/workers/wrangler/migration/update-v3-to-v4/>: Wrangler v4 の KV コマンドが既定でローカルになり、`--remote` が必要という記述と、`wrangler kv key get --binding MY_KV "my-key" --remote` の例
+- <https://developers.cloudflare.com/workers/wrangler/commands/kv/>: `kv key get / list` のフラグ（--binding、--namespace-id、--preview、--local、--remote）。`kv namespace create` の `--update-config` と `--use-remote`
+- <https://developers.cloudflare.com/workers/wrangler/commands/workers/>: `wrangler tail` のフラグ一覧（--format、--status、--method、--search、--sampling-rate、--header、--ip、--version-id）
+- <https://developers.cloudflare.com/workers/wrangler/commands/general/>: `wrangler login` は OAuth でブラウザを開く。トークンは平文 TOML に保存（`--use-keyring` で変更可）。`CLOUDFLARE_API_TOKEN` が優先
+- <https://secure.software/vscode/packages/cloudflare/cloudflare-workers-bindings-extension>: 0.0.10、リポジトリ欄、インストール数（第三者の表示。機能の記述なし）

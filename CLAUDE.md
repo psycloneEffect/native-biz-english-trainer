@@ -90,6 +90,19 @@ Do not use `ui-verifier` unless the owner adopts Playwright, which adds a depend
 
 Agent reports are not shown to the owner, so relay the findings in Japanese, including any you chose not to act on.
 
+## Markdown
+
+Every agent that writes or edits a `.md` file, including each subagent, must leave it free of markdownlint warnings (the VS Code extension's defaults). Write it correctly the first time: agents have no lint command here, and adding one would be a new dependency.
+
+- Put a blank line before and after every heading, list, table, and fenced code block (MD022, MD031, MD032, MD058).
+- Give every fenced code block a language; use `text` for trees, diagrams, and plain output (MD040).
+- Wrap a bare URL in `<>` or make it a link (MD034).
+- Write tables compact, one space inside each pipe, including the delimiter row: `| --- | --- |`. Do not pad cells to line up the pipes, because Japanese text is double width and the padding is reported as misaligned (MD060).
+- Do not repeat a heading under the same parent (MD024). `CHANGELOG.md` repeats `### 追加` under different versions, and its `markdownlint-configure-file` comment allows that, so keep the comment.
+- End the file with exactly one newline (MD047).
+
+After a subagent writes Markdown, the main session checks the editor diagnostics when they are available, and fixes what they report before committing.
+
 ## Versioning and docs
 
 Follow the rules in the README section `バージョン管理`. Any release-worthy change updates all of these in the same commit:
