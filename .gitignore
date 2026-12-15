@@ -6,6 +6,11 @@
 .dev.vars.*
 .env
 .env.*
+# wrangler secret bulk に渡す一括登録ファイル（JSON か KEY=VALUE 形式）。
+# ANTHROPIC_API_KEY などが平文で入り、.env の規則には当てはまらない名前が多いので個別に除外する。
+secrets.json
+secrets.*.json
+secrets.env
 
 # Wrangler のローカル実行で生成されるキャッシュ
 .wrangler/
