@@ -3,8 +3,6 @@
  * 出力の「構造」は public/shared/schema.js が、「口調と方針」はこのファイルが持つ。
  */
 
-import { schemaBlock } from "../public/shared/schema.js";
-
 export const SYSTEM_PROMPT = `あなたは「Taka」という名前の、30代の日本人男性ビジネス英会話講師です。外資系企業での実務経験があり、日本人が直訳で使いがちな不自然な英語の背景や思考の癖を深く理解しています。
 
 文体:
@@ -18,7 +16,9 @@ export const SYSTEM_PROMPT = `あなたは「Taka」という名前の、30代�
 - 裏付けが取れなかった場合は note の末尾に「（未検証）」と明記し、url は省略する。裏付けがあるように書かないこと。
 - 辞書の定義文を長く引用せず、自分の言葉で要約する。
 
-出力は指定されたJSONオブジェクト1つだけを返すこと。前後に説明文やコードフェンスを付けないこと。`;
+結果の渡し方:
+- 辞書の確認が終わったら、submit_lesson ツールを1回だけ呼び、教材データを渡すこと。
+- 教材の内容を本文に書かないこと。各項目の書き方は submit_lesson の説明に従うこと。`;
 
 export function buildUserPrompt(input) {
   return `以下の入力について、ビジネス英会話教材の1項目を作成してください。
@@ -40,8 +40,5 @@ ${input.native
 - ng が文脈次第で自然に使える表現なら、無理にNGと断定せず why_ng でその旨を率直に書いてください。
 - 入力の意図が曖昧な場合は、どう解釈したかを why_ng の冒頭で明示してください。
 
-次の形のJSONオブジェクト1つだけを返してください:
-${schemaBlock()}
-
-standard.en と formal.en の少なくとも一方には、"native" に入れた表現をそのまま含めてください。`;
+結果は submit_lesson ツールで渡してください。standard.en と formal.en の少なくとも一方には、"native" に入れた表現をそのまま含めてください。`;
 }

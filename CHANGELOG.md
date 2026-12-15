@@ -15,6 +15,15 @@
 ### 追加予定
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.9.2] - 2026-12-15
+
+### 修正
+- Ask 後にときどき `invalid_json`（`Expected ',' or '}' after property value`）になる問題（#24）。
+  解説文に `"Congrats"` のような二重引用符が入ると、本文に書かせた JSON が壊れていた。
+  教材データを `strict: true` のツール `submit_lesson` の入力として受け取るように変え、
+  引用符のエスケープ漏れが起きないようにした。ツールが呼ばれなかったときは従来どおり本文の JSON を読む
+- `max_tokens` で途中切れしたときは、エラーメッセージに `truncated at max_tokens` と出すようにした
+
 ## [0.9.1] - 2026-12-07
 
 ### 修正
@@ -177,7 +186,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.2
 [0.9.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.1
 [0.9.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.0
 [0.8.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.8.1

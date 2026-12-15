@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  SCHEMA, schemaBlock, missingFields, dictLink, toMarkdown, safeTitle, pad3,
+  SCHEMA, schemaBlock, jsonSchema, missingFields, dictLink, toMarkdown, safeTitle, pad3,
 } from "../../../public/shared/schema.js";
 
 /** 必須項目をすべて満たす教材。各テストで必要な箇所だけ上書きする。 */
@@ -174,4 +174,33 @@ test("pad3 は3桁に0埋めし、3桁以上はそのまま", () => {
   assert.equal(pad3(42), "042");
   assert.equal(pad3(999), "999");
   assert.equal(pad3(1000), "1000");
+});
+
+// ---- jsonSchema（submit_lesson の input_schema） ----
+
+test("jsonSchema は SCHEMA の全キーを持ち、required は SCHEMA の必須項目と一致する", () => {
+  const js = jsonSchema();
+  assert.deepEqual(Object.keys(js.properties), SCHEMA.map((f) => f.key));
+  assert.deepEqual(js.required, SCHEMA.filter((f) => f.required).map((f) => f.key));
+});
+
+test("jsonSchema のすべてのオブジェクトが additionalProperties: false（strict ツールの条件）", () => {
+  const objects = [];
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "object") objects.push(node);
+    Object.values(node).forEach(walk);
+  };
+  walk(jsonSchema());
+  assert.ok(objects.length >= 5);
+  for (const o of objects) assert.equal(o.additionalProperties, false);
+});
+
+test("jsonSchema は配列型を array で表し、入れ子の必須項目を引き継ぐ", () => {
+  const p = jsonSchema().properties;
+  assert.equal(p.ng_phrases.type, "array");
+  assert.equal(p.ng_phrases.items.type, "string");
+  assert.equal(p.sources.type, "array");
+  assert.deepEqual(p.sources.items.required, ["name", "note"]);
+  assert.deepEqual(p.impression.required, ["ng", "native"]);
 });

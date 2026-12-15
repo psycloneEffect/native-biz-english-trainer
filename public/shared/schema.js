@@ -22,7 +22,7 @@ export const SCHEMA = [
   { key: "ng_phrases", required: true, type: "string[]",
     desc: "1件目は入力のNG表現そのまま。似たNG表現があれば最大2件まで追加" },
   { key: "why_ng", required: true,
-    desc: "2〜3段落。段落の区切りは \\n\\n（JSON文字列としてエスケープした改行）で表す。生の改行を文字列に含めないこと" },
+    desc: "2〜3段落。段落の区切りは空行（改行2つ）で表す" },
   { key: "impression", required: true, type: "object",
     desc: "NG表現とネイティブ表現で、相手の受け取り方がどう変わるか",
     fields: {
@@ -73,6 +73,35 @@ export function schemaBlock() {
   });
   lines.push("}");
   return lines.join("\n");
+}
+
+/**
+ * SCHEMA から、教材を受け取るツール（submit_lesson）の input_schema を組み立てる。
+ * strict ツールの制約に合わせ、すべてのオブジェクトに additionalProperties: false を付ける。
+ * 必須かどうかは SCHEMA の required に従う（strict でも required 外の項目は省略できる）。
+ */
+export function jsonSchema() {
+  const str = (desc) => ({ type: "string", description: desc });
+  const obj = (fields, desc) => {
+    const properties = {};
+    const required = [];
+    for (const [k, v] of Object.entries(fields)) {
+      properties[k] = str(v.desc);
+      if (v.required) required.push(k);
+    }
+    return { type: "object", description: desc, properties, required, additionalProperties: false };
+  };
+
+  const properties = {};
+  const required = [];
+  for (const f of SCHEMA) {
+    if (f.type === "object") properties[f.key] = obj(f.fields, f.desc);
+    else if (f.type === "object[]") properties[f.key] = { type: "array", description: f.desc, items: obj(f.fields) };
+    else if (f.type === "string[]") properties[f.key] = { type: "array", description: f.desc, items: { type: "string" } };
+    else properties[f.key] = str(f.desc);
+    if (f.required) required.push(f.key);
+  }
+  return { type: "object", properties, required, additionalProperties: false };
 }
 
 const filled = (v) => typeof v === "string" && v.trim().length > 0;

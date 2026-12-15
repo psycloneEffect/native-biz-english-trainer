@@ -13,7 +13,7 @@ public/app.js              画面のロジック。JSX の代わりに htm を�
 public/styles.css          スタイル
 public/shared/schema.js    出力スキーマ・検証・Markdown 組み立ての正本（Worker と画面で共有）
 worker/index.js            ルーティングとレスポンス整形
-worker/claude.js           Claude API の呼び出し、pause_turn の継続、JSON の取り出し
+worker/claude.js           Claude API の呼び出し、pause_turn の継続、教材データ（submit_lesson）の受け取り
 worker/prompt.js           システムプロンプトと指示文
 worker/input.js            リクエストの正規化と検証
 worker/auth.js             ログインの検証（共有／管理者）と、署名付き Cookie によるセッション管理

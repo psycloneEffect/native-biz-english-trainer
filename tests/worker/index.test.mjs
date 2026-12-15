@@ -4,7 +4,7 @@ import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../../worker/index.js";
 import {
-  LESSON, makeEnv, textResponse, stubUpstream, client, freezeClock, silenceConsole,
+  LESSON, makeEnv, textResponse, toolUseResponse, stubUpstream, client, freezeClock, silenceConsole,
 } from "../helpers/worker-env.mjs";
 
 const INPUT = { situation: "社内会議で依頼を断る", ng: "I can't do it", native: "" };
@@ -232,6 +232,64 @@ describe("/api/generate の入口", () => {
   });
 });
 
+describe("/api/generate の教材の受け取り（#24）", () => {
+  // 本文に JSON を書かせると、why_ng などに入った " のエスケープ漏れで invalid_json になっていた
+  const QUOTED = { ...LESSON, why_ng: 'ここで "Congrats" とだけ言うと、そっけなく聞こえます。' };
+
+  test("リクエストに strict な submit_lesson ツールを含め、強制指定はしない", async (t) => {
+    // ツールを外す・strict を外す・Sonnet 5.5 で 400 になる強制指定を入れるバグで失敗する
+    const calls = stubUpstream(t, () => toolUseResponse(LESSON));
+    const { call, login } = client(worker, makeEnv());
+    const { cookie } = await login(USER.u, USER.p);
+    await call("/api/generate", { method: "POST", body: INPUT, cookie });
+    const tool = calls[0].body.tools.find((x) => x.name === "submit_lesson");
+    assert.ok(tool, "submit_lesson が無い");
+    assert.equal(tool.strict, true);
+    assert.equal(tool.input_schema.additionalProperties, false);
+    assert.ok(tool.input_schema.required.includes("why_ng"));
+    assert.equal(calls[0].body.tool_choice, undefined);
+  });
+
+  test("ツール入力で受け取れば、引用符を含む文章でも 200", async (t) => {
+    stubUpstream(t, () => toolUseResponse(QUOTED, { preamble: "辞書を確認しました。" }));
+    const { call, login } = client(worker, makeEnv());
+    const { cookie } = await login(USER.u, USER.p);
+    const res = await call("/api/generate", { method: "POST", body: INPUT, cookie });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.result.why_ng, QUOTED.why_ng);
+    assert.ok(body.markdown.includes('"Congrats"'));
+  });
+
+  test("ツール入力に必須項目が欠けていれば 502 invalid_json", async (t) => {
+    const { why_ng, ...partial } = LESSON;
+    stubUpstream(t, () => toolUseResponse(partial));
+    const { call, login } = client(worker, makeEnv());
+    const { cookie } = await login(USER.u, USER.p);
+    const res = await call("/api/generate", { method: "POST", body: INPUT, cookie });
+    assert.equal(res.status, 502);
+    const body = await res.json();
+    assert.equal(body.error, "invalid_json");
+    assert.match(body.message, /why_ng/);
+  });
+
+  test("ツールを呼ばず本文で返したときは、従来どおり本文の JSON を使う", async (t) => {
+    stubUpstream(t, () => textResponse(LESSON));
+    const { call, login } = client(worker, makeEnv());
+    const { cookie } = await login(USER.u, USER.p);
+    assert.equal((await call("/api/generate", { method: "POST", body: INPUT, cookie })).status, 200);
+  });
+
+  test("max_tokens で途中切れした本文は、その旨をメッセージに含める", async (t) => {
+    stubUpstream(t, () => textResponse('{"file_title": "途中', "max_tokens"));
+    const { call, login } = client(worker, makeEnv());
+    const { cookie } = await login(USER.u, USER.p);
+    const res = await call("/api/generate", { method: "POST", body: INPUT, cookie });
+    assert.equal(res.status, 502);
+    assert.match((await res.json()).message, /max_tokens/);
+  });
+});
+
 describe("コスト保護（残り回数）", () => {
   test("上流呼び出しの時点で既に消費済み、上流が失敗しても減ったまま", async (t) => {
     // 消費を成功後に回すバグで失敗する（CLAUDE.md: Consume quota before calling Claude）
@@ -413,8 +471,8 @@ describe("汎用プロキシの防止", () => {
     assert.equal(body.model, env.MODEL);
     assert.notEqual(body.max_tokens, 999999);
     assert.equal(body.stream, undefined);
-    assert.equal(body.tools.length, 1);
-    assert.equal(body.tools[0].name, "web_search");
+    // ツールはサーバー側で固定した2つ（辞書検索と教材の提出）だけ
+    assert.deepEqual(body.tools.map((x) => x.name), ["web_search", "submit_lesson"]);
     assert.equal(init.headers["x-api-key"], env.ANTHROPIC_API_KEY);
     assert.ok(!JSON.stringify(body).includes("EVIL"), "クライアント指定の値が上流リクエストに混入している");
   });

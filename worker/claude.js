@@ -3,7 +3,7 @@
  * HTTPの往復・pause_turn の継続・壊れたJSONの修復は、すべてこの層で閉じる。
  */
 
-import { missingFields } from "../public/shared/schema.js";
+import { missingFields, jsonSchema } from "../public/shared/schema.js";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt.js";
 
 const API_URL = "https://api.anthropic.com/v1/messages";
@@ -22,6 +22,22 @@ const MAX_DICTIONARY_LOOKUPS = 2;
 /** pause_turn で返ってきたときに会話を継続する上限回数。 */
 const MAX_CONTINUATIONS = 3;
 
+/**
+ * 教材データを受け取るためのツール。
+ * 本文に書かせた JSON をパースすると、文字列内の " のエスケープ漏れで壊れることがある（#24）。
+ * strict ツールの入力は API 側でスキーマに沿った JSON として返るため、その問題が起きない。
+ * output_config.format（JSON outputs）は citations と併用できず 400 になるので、
+ * web_search を使う本件ではツール方式を採る。
+ * tool_choice は auto のまま（Sonnet 5.5 以降は強制指定が 400 になる）。呼ぶことはプロンプトで指示する。
+ */
+export const LESSON_TOOL_NAME = "submit_lesson";
+const LESSON_TOOL = {
+  name: LESSON_TOOL_NAME,
+  description: "完成した教材1件分のデータを提出する。辞書の確認が終わったあと、最後に1回だけ呼ぶ。",
+  strict: true,
+  input_schema: jsonSchema(),
+};
+
 /** 教材1件分のデータを生成する。失敗時は { status, code, message } を投げる。 */
 export async function generate(input, env) {
   const messages = [{ role: "user", content: buildUserPrompt(input) }];
@@ -33,21 +49,38 @@ export async function generate(input, env) {
     data = await callApi(env, messages);
   }
 
-  const text = (data.content || [])
-    .filter((b) => b.type === "text" && typeof b.text === "string")
-    .map((b) => b.text)
-    .join("\n")
-    .trim();
-
-  if (!text) throw { status: 502, code: "empty_completion", message: "no text block" };
-
-  const parsed = extractJson(text);
+  const parsed = lessonFrom(data);
   const missing = missingFields(parsed);
   if (missing.length) {
     throw { status: 502, code: "invalid_json", message: "missing: " + missing.join(", ") };
   }
   if (!Array.isArray(parsed.sources)) parsed.sources = [];
   return parsed;
+}
+
+/** 応答から教材データを取り出す。ツール入力を優先し、無ければ本文のJSONにフォールバックする。 */
+function lessonFrom(data) {
+  const content = data.content || [];
+  const call = content.find((b) => b.type === "tool_use" && b.name === LESSON_TOOL_NAME);
+  if (call && call.input && typeof call.input === "object") return call.input;
+
+  const text = content
+    .filter((b) => b.type === "text" && typeof b.text === "string")
+    .map((b) => b.text)
+    .join("\n")
+    .trim();
+
+  if (!text) {
+    // 途中切れは原因が違うので、メッセージで区別できるようにする
+    const why = data.stop_reason === "max_tokens" ? "truncated at max_tokens" : "no text block";
+    throw { status: 502, code: "empty_completion", message: why };
+  }
+  try {
+    return extractJson(text);
+  } catch (e) {
+    if (data.stop_reason === "max_tokens") e.message = "truncated at max_tokens: " + e.message;
+    throw e;
+  }
 }
 
 async function callApi(env, messages) {
@@ -70,6 +103,7 @@ async function callApi(env, messages) {
           max_uses: MAX_DICTIONARY_LOOKUPS,
           allowed_domains: DICT_DOMAINS,
         },
+        LESSON_TOOL,
       ],
     }),
   });

@@ -47,6 +47,15 @@ export const textResponse = (obj, stop_reason = "end_turn") => ({
   content: [{ type: "text", text: typeof obj === "string" ? obj : JSON.stringify(obj) }],
 });
 
+/** 教材を submit_lesson ツールの入力として返す応答（本番の想定経路） */
+export const toolUseResponse = (input, { preamble, stop_reason = "tool_use" } = {}) => ({
+  stop_reason,
+  content: [
+    ...(preamble ? [{ type: "text", text: preamble }] : []),
+    { type: "tool_use", id: "toolu_test", name: "submit_lesson", input },
+  ],
+});
+
 /**
  * globalThis.fetch を差し替える。handler(url, init, n) が返す値:
  *   Response ならそのまま、それ以外は 200 の JSON として返す。
