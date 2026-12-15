@@ -7,7 +7,7 @@ Native Biz-English Trainer の構成、デプロイ、設定、版の管理に�
 
 ## 構成
 
-```
+```text
 public/index.html          画面。React は CDN から読み込むためビルド不要
 public/app.js              画面のロジック。JSX の代わりに htm を使用（ES モジュール）
 public/styles.css          スタイル
@@ -26,7 +26,7 @@ wrangler.jsonc             Worker の設定
 
 リクエストの流れ:
 
-```
+```text
 ブラウザ → POST /api/generate {situation, ng, native?}
         → Worker（Secret のキーを付与）→ Claude Messages API + web_search（辞書4サイト限定）
         → Worker が Markdown まで組み立てて {result, markdown, version, quota} を返す
@@ -69,7 +69,7 @@ Worker の Settings → Variables and Secrets → Add → Type に **Secret** �
 平文の Variable（`MODEL` など `wrangler.jsonc` が持つもの）とは別物なので間違えないこと。
 
 | Variable name | 中身 |
-|---|---|
+| --- | --- |
 | `ANTHROPIC_API_KEY` | Claude Console で発行したキー |
 | `SESSION_SECRET` | セッション署名用のランダム文字列（32文字以上） |
 | `ADMIN_USERNAME` | （任意）管理者のログインID |
@@ -109,7 +109,7 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 次のデプロイで `wrangler.jsonc` の内容に上書きされて消える。
 
 | 変数 | 未設定時 | 意味 |
-|---|---|---|
+| --- | --- | --- |
 | `DAILY_LIMIT` | 30 | 全体の1日あたり上限。財布を守るための値 |
 | `PER_CLIENT_LIMIT` | 10 | **会員ごと**と**接続元（IP）ごと**の両方に使う上限。判定の順は 全体 → 会員 → 接続元。0.9.x までは接続元ごとだけだった。名前は設定を変えずに済むよう据え置き |
 | `ADMIN_DAILY_LIMIT` | 無制限 | 管理者の1日あたり上限 |
@@ -191,7 +191,7 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 仕様変更を破壊的変更として扱わない。
 
 | 変更の種類 | 上げる桁 | 例 |
-|---|---|---|
+| --- | --- | --- |
 | 互換性のない仕様変更 | MINOR（`1.0.0` 以降は MAJOR） | 出力 Markdown の構成変更 |
 | 機能追加、UI 改訂 | MINOR | 管理者ロールの追加 |
 | 不具合修正、文言調整 | PATCH | 残り回数表示の修正 |
@@ -265,7 +265,7 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 ## カスタマイズ
 
 | 目的 | 変更箇所 |
-|---|---|
+| --- | --- |
 | モデル変更 | `wrangler.jsonc` の `vars.MODEL` |
 | 講師の口調・出典ルール | `worker/prompt.js` の `SYSTEM_PROMPT` |
 | 会員のパスワード変更・削除 | 手段なし。KV（`QUOTA`）の `user:<ユーザー名>` キーを直接操作する（セッションの失効は上の「ログインとセッション」を参照） |
@@ -281,7 +281,7 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 いずれも JSON。`/api/generate` はログイン済みのセッション Cookie を必要とする。
 
 | メソッド | パス | 用途 |
-|---|---|---|
+| --- | --- | --- |
 | POST | `/api/register` | `{username, password}` で会員登録し、そのままセッション Cookie を発行。`role` を返す |
 | POST | `/api/login` | `{username, password}` を検証し、セッション Cookie を発行。会員・管理者のどちらでも使う。`role` を返す |
 | POST | `/api/logout` | セッション Cookie を失効 |
@@ -304,7 +304,7 @@ Markdown はサーバー側で組み立てるため、画面以外から叩い�
 エラー時は `{ "error": "code", "message": "詳細" }` を返す。
 
 | コード | HTTP | 意味 |
-|---|---|---|
+| --- | --- | --- |
 | `invalid_body` | 400 | リクエストの本文が JSON オブジェクトではない。`/api/register` は `Content-Type: application/json` 以外も拒否する（クロスサイトのフォーム送信を防ぐため） |
 | `invalid_input` | 400 | 必須の入力が欠けている |
 | `invalid_username` | 400 | ユーザー名が半角英小文字・数字・`_`・`-` の3〜32文字ではない（登録） |

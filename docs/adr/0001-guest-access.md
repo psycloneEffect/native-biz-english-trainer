@@ -32,7 +32,7 @@
 ### 3.1 デプロイの分離
 
 | 項目 | 所内向け（現行） | デモ |
-|---|---|---|
+| --- | --- | --- |
 | Worker名 | `native-english-trainner` | `native-english-trainner-demo` |
 | URL | `native-english-trainner.ai-builds-lab.workers.dev` | `native-english-trainner-demo.ai-builds-lab.workers.dev`（仮） |
 | デプロイ | `npx wrangler deploy` | `npx wrangler deploy --env demo` |
@@ -132,7 +132,7 @@
 ### 5.1 数え方
 
 | スコープ | キー | 既定 | 目的 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | ゲスト・端末ごと | `gen:<日付>:g:<clientId>` | 5 | 1人が枠を使い切るのを防ぐ |
 | ゲスト・全体 | `gen:<日付>:guest` | 30（費用実測後に確定） | 財布を守る |
 | 管理者 | `gen:<日付>:admin` | デモでは 50 | 管理者パスワード漏洩時の被害を限定 |
@@ -186,7 +186,7 @@ Turnstile を上限より先に置くのは、ボットのリクエストでKV�
 ## 7. コードへの影響
 
 | ファイル | 変更 |
-|---|---|
+| --- | --- |
 | `worker/index.js` | `POST /api/guest` を追加。`/api/session` にゲストの残り回数とリセット時刻を含める |
 | `worker/auth.js` | 役割 `guest` を追加。`GUEST_MODE` が on なら `APP_*` 未設定を許容。共有アカウントのログインを無効化 |
 | `worker/quota.js` | ゲスト用の consume/peek、IP正規化、HMAC識別子、`QUOTA_TZ` 対応 |
@@ -203,7 +203,7 @@ Turnstile を上限より先に置くのは、ボットのリクエストでKV�
 新しいエラーコード:
 
 | コード | HTTP | 意味 |
-|---|---|---|
+| --- | --- | --- |
 | `guest_disabled` | 404 | このWorkerではゲストが無効 |
 | `turnstile_failed` | 403 | ボット判定の失敗・トークン失効 |
 | `quota_exceeded`（`scope: "guest"` / `"client"`） | 429 | ゲスト全体／端末の上限 |
@@ -224,7 +224,7 @@ Turnstile を上限より先に置くのは、ボットのリクエストでKV�
 ## 9. 検討した代替案
 
 | 案 | 不採用の理由 |
-|---|---|
+| --- | --- |
 | 所内向けWorkerにゲストを追加 | 全体枠・APIキー・費用上限が共有され、ゲストの濫用が所内利用を止める |
 | セッション（Cookie）単位で5回 | Cookie を消せば無限に取り直せる |
 | ゲストもアカウント登録制 | 「登録なしで触れる」というデモの目的に反する。アカウント管理は別のロードマップで扱う |
