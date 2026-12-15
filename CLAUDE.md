@@ -106,3 +106,4 @@ Update the README when Secrets, `vars`, API routes, or the file layout change.
 - Explain why in comments, especially for trade-offs and limits.
 - Commit messages: `type: summary` in English (`feat`, `fix`, `docs`, `chore`). PR titles: Japanese, ending with the version, such as `管理者ロールを追加（0.8.0）`.
 - Every push to `main` deploys automatically, so work on a branch and open a PR.
+- When a subagent wrote, reviewed, or diagnosed anything that goes into a commit, record it in the commit message so that the history shows who was involved. Add one English line per agent with what it did and to which files, in the trailer block with no blank line before `Co-Authored-By`, for example `Subagent: implementer (edited worker/quota.js)` and `Subagent: reviewer (reviewed worker/quota.js)`. Leave out agents whose work did not reach the commit, and add no line when none was involved.
