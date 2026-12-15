@@ -53,7 +53,10 @@ export const SCHEMA = [
     } },
 ];
 
-/** SCHEMA からモデルへ渡すJSON雛形を組み立てる */
+/**
+ * SCHEMA からJSON雛形のテキストを組み立てる。
+ * 0.9.2 からモデルへの指示には jsonSchema()（submit_lesson の input_schema）を使い、本番では未使用。
+ */
 export function schemaBlock() {
   const lines = ["{"];
   SCHEMA.forEach((f, i) => {

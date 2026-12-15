@@ -21,6 +21,7 @@ const ERR = {
   rate_limited: "APIの利用上限に達しました。時間を置いて再実行してください。",
   invalid_json: "生成結果の形式が不正でした。もう一度Askしてください。",
   empty_completion: "回答が空でした。入力を見直してください。",
+  truncated: "生成が途中で切れました。もう一度Askしてください。",
   server_misconfigured: "サーバー側にAPIキーが設定されていません。",
   upstream_error: "Claude APIの呼び出しに失敗しました。",
 };

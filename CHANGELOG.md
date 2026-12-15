@@ -21,8 +21,10 @@
 - Ask 後にときどき `invalid_json`（`Expected ',' or '}' after property value`）になる問題（#24）。
   解説文に `"Congrats"` のような二重引用符が入ると、本文に書かせた JSON が壊れていた。
   教材データを `strict: true` のツール `submit_lesson` の入力として受け取るように変え、
-  引用符のエスケープ漏れが起きないようにした。ツールが呼ばれなかったときは従来どおり本文の JSON を読む
-- `max_tokens` で途中切れしたときは、エラーメッセージに `truncated at max_tokens` と出すようにした
+  引用符のエスケープ漏れが起きないようにした。本文の JSON を読む処理は、ツールが呼ばれなかったときの保険として残した
+
+### 追加
+- 応答が `max_tokens` で途中切れしたときのエラーコード `truncated`。これまでは項目不足（`invalid_json`）と区別できなかった
 
 ## [0.9.1] - 2026-12-07
 

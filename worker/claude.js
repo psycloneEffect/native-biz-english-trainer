@@ -60,9 +60,18 @@ export async function generate(input, env) {
 
 /** 応答から教材データを取り出す。ツール入力を優先し、無ければ本文のJSONにフォールバックする。 */
 function lessonFrom(data) {
+  // max_tokens で切れた応答は、ツール入力も本文も欠けている。
+  // 項目不足として扱うと原因が分からないので、先に途中切れとして返す
+  if (data.stop_reason === "max_tokens") {
+    throw { status: 502, code: "truncated", message: "truncated at max_tokens" };
+  }
+
   const content = data.content || [];
   const call = content.find((b) => b.type === "tool_use" && b.name === LESSON_TOOL_NAME);
-  if (call && call.input && typeof call.input === "object") return call.input;
+  if (call && call.input && typeof call.input === "object" && !Array.isArray(call.input)) return call.input;
+
+  // ここから下は保険。プロンプトは submit_lesson を呼ぶよう指示しているので、通常は通らない。
+  // 失敗時はツールが呼ばれなかったことが分かるメッセージにする
 
   const text = content
     .filter((b) => b.type === "text" && typeof b.text === "string")
@@ -70,15 +79,11 @@ function lessonFrom(data) {
     .join("\n")
     .trim();
 
-  if (!text) {
-    // 途中切れは原因が違うので、メッセージで区別できるようにする
-    const why = data.stop_reason === "max_tokens" ? "truncated at max_tokens" : "no text block";
-    throw { status: 502, code: "empty_completion", message: why };
-  }
+  if (!text) throw { status: 502, code: "empty_completion", message: "no text block" };
   try {
     return extractJson(text);
   } catch (e) {
-    if (data.stop_reason === "max_tokens") e.message = "truncated at max_tokens: " + e.message;
+    e.message = LESSON_TOOL_NAME + " not called: " + e.message;
     throw e;
   }
 }

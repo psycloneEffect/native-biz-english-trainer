@@ -280,13 +280,34 @@ describe("/api/generate の教材の受け取り（#24）", () => {
     assert.equal((await call("/api/generate", { method: "POST", body: INPUT, cookie })).status, 200);
   });
 
-  test("max_tokens で途中切れした本文は、その旨をメッセージに含める", async (t) => {
-    stubUpstream(t, () => textResponse('{"file_title": "途中', "max_tokens"));
+  test("max_tokens で途中切れしたら、ツール入力でも本文でも 502 truncated", async (t) => {
+    // 途中切れを項目不足（invalid_json）として返すバグで失敗する
+    const { why_ng, ...partial } = LESSON;
+    const responses = [
+      toolUseResponse(partial, { stop_reason: "max_tokens" }),
+      textResponse('{"file_title": "途中', "max_tokens"),
+    ];
+    stubUpstream(t, (_u, _i, n) => responses[n - 1]);
+    const { call, login } = client(worker, makeEnv());
+    const { cookie } = await login(USER.u, USER.p);
+    for (let i = 0; i < responses.length; i++) {
+      const res = await call("/api/generate", { method: "POST", body: INPUT, cookie });
+      assert.equal(res.status, 502);
+      const body = await res.json();
+      assert.equal(body.error, "truncated");
+      assert.match(body.message, /max_tokens/);
+    }
+  });
+
+  test("ツールが呼ばれず本文も JSON でなければ、その旨をメッセージに含める", async (t) => {
+    stubUpstream(t, () => textResponse("辞書を確認しました。"));
     const { call, login } = client(worker, makeEnv());
     const { cookie } = await login(USER.u, USER.p);
     const res = await call("/api/generate", { method: "POST", body: INPUT, cookie });
     assert.equal(res.status, 502);
-    assert.match((await res.json()).message, /max_tokens/);
+    const body = await res.json();
+    assert.equal(body.error, "invalid_json");
+    assert.match(body.message, /submit_lesson not called/);
   });
 });
 
@@ -586,6 +607,15 @@ describe("pause_turn の継続", () => {
     assert.equal(msgs.length, 2);
     assert.equal(msgs[1].role, "assistant");
     assert.deepEqual(msgs[1].content, paused);
+  });
+
+  test("pause_turn の後に submit_lesson で完了すれば成功し、tool_result は送らない", async (t) => {
+    // tool_use を受けて会話を続けるバグ（費用の増加）で失敗する
+    const paused = [{ type: "server_tool_use", id: "x", name: "web_search", input: {} }];
+    const { res, calls } = await setup(t, (_u, _i, n) =>
+      n === 1 ? { stop_reason: "pause_turn", content: paused } : toolUseResponse(LESSON));
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 2);
   });
 
   test("継続しても残り回数の消費は 1 回ぶんだけ", async (t) => {
