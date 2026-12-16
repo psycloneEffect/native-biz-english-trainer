@@ -9,13 +9,18 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.9.2";
+const APP_VERSION = "0.10.1";
 
 // ---------- エラー文言 ----------
 const ERR = {
   unauthorized: "ログインの有効期限が切れました。もう一度ログインしてください。",
   invalid_credentials: "IDまたはパスワードが違います。",
   auth_not_configured: "サーバー側にログイン情報が設定されていません。",
+  invalid_username: "ユーザー名は半角英小文字・数字・_ と - の3〜32文字で入力してください。",
+  invalid_password: "パスワードは8〜128文字で入力してください。",
+  username_taken: "そのユーザー名は使えません。別の名前を試してください。",
+  storage_unavailable: "一時的にログインや登録ができません。しばらくしてから再度お試しください。",
+  registration_limited: "本日の会員登録の上限に達しました。明日もう一度お試しください。",
   quota_not_configured: "サーバー側に実行回数の設定（KV）がありません。",
   invalid_input: "シチュエーションと、つい言ってしまう表現を入力してください。",
   rate_limited: "APIの利用上限に達しました。時間を置いて再実行してください。",
@@ -34,8 +39,11 @@ function QuotaBadge({ quota }) {
     return html`<span class=${"quota admin" + (!unlimited && quota.remaining <= 2 ? " low" : "")}>
       管理者${unlimited ? "（無制限）" : "・本日の残り " + quota.remaining + " 回"}</span>`;
   }
-  if (typeof quota.client !== "number") return null;
-  return html`<span class=${"quota" + (quota.client <= 2 ? " low" : "")}>本日の残り ${quota.client} 回</span>`;
+  // 会員ごとと接続元ごとのうち、先に尽きる方を見せる
+  const nums = [quota.user, quota.client].filter((n) => typeof n === "number");
+  if (nums.length === 0) return null;
+  const left = Math.min(...nums);
+  return html`<span class=${"quota" + (left <= 2 ? " low" : "")}>本日の残り ${left} 回</span>`;
 }
 
 /** ヒーロー。NGの吹き出しとOKの吹き出しが入れ替わる様子を示す */
@@ -69,30 +77,48 @@ function Toggle(props) {
   </label>`;
 }
 
-/** ログイン画面 */
+/** ログイン・会員登録画面。mode で切り替える（登録しても同じ画面内で完結させる） */
 function Login(props) {
+  const [mode, setMode] = useState("login"); // "login" | "register"
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
+  const registering = mode === "register";
+  // 確認欄の一致は画面側だけで見る。サーバーには username と password だけを送る。
+  const canSubmit = !busy && username.trim() && password && (!registering || confirm);
+
+  function switchMode(next) {
+    setMode(next);
+    setPassword("");
+    setConfirm("");
+    setErr("");
+  }
+
   async function submit(e) {
     e.preventDefault();
-    if (busy || !username.trim() || !password) return;
+    if (!canSubmit) return;
+    if (registering && password !== confirm) {
+      setErr("パスワードと確認用パスワードが一致しません。");
+      return;
+    }
     setBusy(true);
     setErr("");
     try {
-      const res = await fetch("/api/login", {
+      const res = await fetch(registering ? "/api/register" : "/api/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ username: username.trim(), password }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(ERR[body.error] || "ログインに失敗しました。");
+      if (!res.ok) throw new Error(ERR[body.error] || (registering ? "会員登録に失敗しました。" : "ログインに失敗しました。"));
       setPassword("");
+      setConfirm("");
       // 画面の切り替えはセッションを取り直してから行う（役割と残り回数を正しく出すため）
       const ok = await props.onSuccess();
-      if (!ok) throw new Error("ログインは成功しましたが、セッションを確認できませんでした。ブラウザがCookieを拒否していないか確認してください。");
+      if (!ok) throw new Error((registering ? "登録" : "ログイン") + "は成功しましたが、セッションを確認できませんでした。ブラウザがCookieを拒否していないか確認してください。");
     } catch (e2) {
       setErr(e2.message);
       setBusy(false);
@@ -105,25 +131,38 @@ function Login(props) {
       <${Hero} />
       <div>
         <h1>Native Biz-English Trainer</h1>
-        <p>所内限定のツールです。ログインしてご利用ください。</p>
+        <p>${registering
+          ? "ユーザー名とパスワードを決めて会員登録してください。登録するとすぐに使えます。"
+          : "ログインしてご利用ください。初めての方は会員登録してください。"}</p>
       </div>
     </header>
 
     <form class="sheet" onSubmit=${submit}>
       <label class="field">
-        <span>ID</span>
+        <span>${registering ? "ユーザー名" : "ID"}</span>
         <input value=${username} onInput=${(e) => setUsername(e.target.value)}
           autocomplete="username" autocapitalize="off" spellcheck="false" />
       </label>
+      ${registering && html`<p class="hint">ユーザー名: 半角英小文字・数字・_ と - が使えます（3〜32文字）</p>`}
       <label class="field">
         <span>パスワード</span>
         <input type="password" value=${password} onInput=${(e) => setPassword(e.target.value)}
-          autocomplete="current-password" />
+          autocomplete=${registering ? "new-password" : "current-password"} />
       </label>
+      ${registering && html`
+      <p class="hint">パスワード: 8文字以上（128文字まで）</p>
+      <label class="field">
+        <span>パスワード（確認）</span>
+        <input type="password" value=${confirm} onInput=${(e) => setConfirm(e.target.value)}
+          autocomplete="new-password" />
+      </label>`}
       <div class="row">
+        <button type="button" class="link" onClick=${() => switchMode(registering ? "login" : "register")} disabled=${busy}>
+          ${registering ? "ログインはこちら" : "会員登録はこちら"}
+        </button>
         <div class="spacer"></div>
-        <button type="submit" disabled=${busy || !username.trim() || !password}>
-          ${busy ? "確認中…" : "ログイン"}
+        <button type="submit" disabled=${!canSubmit}>
+          ${busy ? "確認中…" : registering ? "会員登録" : "ログイン"}
         </button>
       </div>
       <div class=${"status" + (err ? " err" : "")} role="status" aria-live="polite">${err}</div>
@@ -145,7 +184,7 @@ function App() {
   const [view, setView] = useState("preview");
   const [apiVersion, setApiVersion] = useState(null);
   const [authed, setAuthed] = useState(null); // null: 確認中
-  // 残り回数。利用者は { client, total }、管理者は { admin: true, remaining }（null は無制限）
+  // 残り回数。会員は { user, total }、管理者は { admin: true, remaining }（null は無制限）
   const [quota, setQuota] = useState(null);
   const [clearOnClose, setClearOnClose] = useState(loadClearOnClose);
   const ctlRef = useRef(null);
@@ -219,10 +258,16 @@ function App() {
         const reset = body.resetAt ? new Date(body.resetAt).toLocaleString("ja-JP", { hour: "2-digit", minute: "2-digit", month: "numeric", day: "numeric" }) : "明日";
         const msg = {
           total: "本日の全体の実行回数の上限に達しました。",
-          client: "本日のこの端末の実行回数の上限に達しました。",
+          user: "本日のあなたの実行回数の上限に達しました。",
+          client: "本日のこの接続元（回線）の実行回数の上限に達しました。同じ回線の会員と枠を共有しています。",
           admin: "本日の管理者の実行回数の上限に達しました。",
         }[body.scope] || "本日の実行回数の上限に達しました。";
-        setQuota(body.scope === "admin" ? { admin: true, remaining: 0 } : { client: 0, total: body.scope === "total" ? 0 : null });
+        setQuota(body.scope === "admin" ? { admin: true, remaining: 0 } : {
+          // 数値のものだけバッジの最小値に使われる。尽きた枠を0にし、他方は null にする
+          user: body.scope === "client" ? null : 0,
+          client: body.scope === "client" ? 0 : null,
+          total: body.scope === "total" ? 0 : null,
+        });
         throw new Error(msg + reset + " に戻ります。");
       }
       if (res.status === 401) {
