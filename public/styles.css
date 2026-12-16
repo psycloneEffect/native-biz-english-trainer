@@ -158,6 +158,7 @@ button.link{background:transparent;border:0;padding:0;color:var(--muted);font-si
   text-decoration:underline;text-underline-offset:3px}
 button.link:hover:not(:disabled){color:var(--ink)}
 button.link:active:not(:disabled){transform:none}
+.hint{margin:-6px 0 12px;color:var(--muted);font-size:.78rem}
 
 /* 残り実行回数 */
 .quota{font-family:var(--en);font-size:.8rem;font-weight:700;color:var(--muted);

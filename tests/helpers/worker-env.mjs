@@ -1,5 +1,7 @@
 // worker の API テスト共通の道具。実際の Claude API には絶対に接続しない。
 
+import { createHmac } from "node:crypto";
+
 export const SESSION_SECRET = "test-only-session-secret-0123456789abcdef";
 
 /** 最小限の KV 互換。put したキーも記録する。 */
@@ -29,8 +31,6 @@ export const LESSON = {
 /** undefined を渡したキーは env から取り除く（KV なし等を表現するため） */
 export function makeEnv(overrides = {}) {
   const env = {
-    APP_USERNAME: "test-user",
-    APP_PASSWORD: "test-password-not-real",
     SESSION_SECRET,
     ANTHROPIC_API_KEY: "dummy-not-a-real-key",
     MODEL: "test-model-from-env",
@@ -83,12 +83,22 @@ export function client(worker, env) {
       }),
       env,
     );
-  const login = async (username, password) => {
-    const res = await call("/api/login", { method: "POST", body: { username, password } });
+  const withCookie = async (path, username, password, headers) => {
+    const res = await call(path, { method: "POST", body: { username, password }, headers });
     const sc = res.headers.get("set-cookie");
     return { res, cookie: sc ? sc.split(";")[0] : null };
   };
-  return { call, login };
+  const login = (username, password, headers) => withCookie("/api/login", username, password, headers);
+  // 会員登録。成功すると登録直後のログイン Cookie が返る（PBKDF2 を1回計算するので呼びすぎない）
+  const register = (username, password, headers) => withCookie("/api/register", username, password, headers);
+  return { call, login, register };
+}
+
+/** 旧形式（v なし）など、任意の payload で署名した sid Cookie を作る。SESSION_SECRET が既知のテスト専用。 */
+export function signedCookie(payload, secret = SESSION_SECRET) {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = createHmac("sha256", secret).update(body).digest("base64url");
+  return `sid=${body}.${sig}`;
 }
 
 /** 日付の境界で不安定にならないよう、JST の正午に時計を固定する */
