@@ -1,7 +1,7 @@
 # ゲスト試用機能 ロードマップ
 
 - 前提: main `66af1da` 時点（v0.10.0、会員登録あり）の構成
-- Issue: [#21](https://github.com/psycloneEffect/native-biz-english-trainer/issues/21)（初版）、[#36](https://github.com/psycloneEffect/native-biz-english-trainer/issues/36)（v0.10.0 に合わせた改訂）
+- Issue: [#21](https://github.com/psycloneEffect/native-biz-english-trainer/issues/21)（初版）、[#36](https://github.com/psycloneEffect/native-biz-english-trainer/issues/36)（v0.10.0 に合わせた改訂）、[#38](https://github.com/psycloneEffect/native-biz-english-trainer/issues/38)（Turnstile の有効化順）
 - 期限: なし（空き時間に順に進める前提。各フェーズは単独でマージ・デプロイできる単位に切ってある）
 - 関連文書: [ADR 0001](../adr/0001-guest-access.md)（状態: 置き換え。経緯の記録）、[開発者向け文書](../DEVELOPMENT.md)
 
@@ -11,6 +11,7 @@
 | --- | --- |
 | 2026-12-14 | 初版（v0.9.0 の構成が前提。共有アカウント＋所内インスタンス） |
 | 2026-12-16 | v0.10.0（会員登録、共有アカウント廃止）に合わせて全面改訂。別 Worker 案をやめ、同じ Worker にゲストを足す案に変更。ADR は 0001 を改訂せず 0002 を起こす |
+| 2026-12-16 | Turnstile を有効にする順番（サイトキーと画面 → Secret → ゲスト）を明記。フェーズ 3 の確認を検証環境に移した |
 
 ## 1. 目的
 
@@ -69,7 +70,7 @@
 | 6 | ポートフォリオ向けの仕上げ | `README.md`, `docs/DEVELOPMENT.md`, `worker/prompt.js`（任意）, リポジトリ設定 | PATCH または MINOR |
 | 7 | 運用と改善（任意） | 必要に応じて | 随時 |
 
-フェーズ 2〜4 は `GUEST_MODE=on` のときだけ有効になるようにする。マージしても、フェーズ 5 で有効にするまで本番の挙動は変わらない。Turnstile の会員登録への適用は `TURNSTILE_SECRET` の有無で切り替える。
+フェーズ 2〜4 は `GUEST_MODE=on` のときだけ有効になるようにする。マージしても、フェーズ 5 で有効にするまで本番の挙動は変わらない。Turnstile の会員登録への適用は `TURNSTILE_SECRET` の有無で切り替える。画面側はサイトキー（`TURNSTILE_SITE_KEY`）があればトークンを取るようにし、`GUEST_MODE` とは独立させる。有効にする順番は 4.6.1 のとおり（サイトキーと画面 → Secret → ゲスト）。
 
 各フェーズは `CLAUDE.md` の規則（両定数、CHANGELOG、README の版表記を同じコミットで更新）に従う。
 
@@ -156,13 +157,15 @@
   - [ ] `/api/register`: 登録上限の KV を読む前に検証する（`TURNSTILE_SECRET` が未設定なら検証しない。段階的に有効にするため）
   - [ ] 失敗は 403 `turnstile_failed`
 - [ ] `public/index.html`: Turnstile のスクリプトを読み込む
-- [ ] `public/app.js`: 送信ごとにトークンを取り直し、リクエストヘッダー `x-turnstile-token` で送る。`/api/generate` の本文は `situation`・`ng`・`native` の 3 項目のまま変えない（`CLAUDE.md` の Hard constraints を維持するため）
+- [ ] 会員登録画面のトークン取得は `GUEST_MODE=off` でも動くようにする（`TURNSTILE_SITE_KEY` の有無だけで判断する）
+- [ ] `public/app.js`: ゲストの生成と会員登録の送信ごとにトークンを取り直し、リクエストヘッダー `x-turnstile-token` で送る。`/api/generate` の本文は `situation`・`ng`・`native` の 3 項目のまま変えない（`CLAUDE.md` の Hard constraints を維持するため）
 - [ ] `tests/worker/`: siteverify をスタブし、トークンなし・不正・到達不能でいずれも 403、KV に書き込みが起きないこと
 
 #### 4.4.2 完了条件
 
 - テストが通る
-- 本番で、開発者ツールから `x-turnstile-token` ヘッダーを外して送ると 403 になる
+- 検証環境（`wrangler dev` と Turnstile のテスト用キー）で、ヘッダー `x-turnstile-token` を外したゲストの生成と会員登録が 403 になり、付ければ通る。本番での確認はフェーズ 5 で行う
+- `TURNSTILE_SECRET` を登録しない限り、本番の会員登録の挙動が変わらない
 - トークンの有効期限や再利用不可などの仕様を実装時に公式ドキュメントで確認し、ADR 0002 に反映している
 
 ### 4.5 フェーズ 4: 画面
@@ -188,10 +191,13 @@
 
 #### 4.6.1 タスク
 
-- [ ] Claude Console: 本番用のワークスペースと月額の費用上限を確認する。Default Workspace のキーならワークスペース専用のキーに替える（Default Workspace にはワークスペース単位の上限を設定できない）
-- [ ] 本番 Worker に Secret `TURNSTILE_SECRET` を登録する
-- [ ] `wrangler.jsonc`: `GUEST_MODE`、`GUEST_DAILY_LIMIT`、`GUEST_PER_USER_LIMIT`、`TURNSTILE_SITE_KEY` を追加する
-- [ ] `npx wrangler@4 deploy --dry-run` でバインディングと vars を確認する
+Secret を先に登録すると、画面がまだトークンを取れないうちに検証が始まり、正規の会員登録まで 403 になる。必ず次の順で進める。
+
+1. [ ] Claude Console: 本番用のワークスペースと月額の費用上限を確認する。Default Workspace のキーならワークスペース専用のキーに替える（Default Workspace にはワークスペース単位の上限を設定できない）
+2. [ ] `wrangler.jsonc` に `TURNSTILE_SITE_KEY` を追加してデプロイする（`GUEST_MODE` はまだ入れない）。`npx wrangler@4 deploy --dry-run` で vars を確認してから PR にする
+3. [ ] 本番の会員登録画面で、トークンが取れてリクエストヘッダーに載っていることを開発者ツールで確認する（この時点ではサーバーは検証しないので、登録は従来どおり通る）
+4. [ ] 本番 Worker に Secret `TURNSTILE_SECRET` を登録して再デプロイし、会員登録が通ることと、ヘッダーなしの登録が 403 になることを確認する
+5. [ ] `wrangler.jsonc` に `GUEST_MODE`、`GUEST_DAILY_LIMIT`、`GUEST_PER_USER_LIMIT` を追加してデプロイする
 
 #### 4.6.2 完了条件
 
