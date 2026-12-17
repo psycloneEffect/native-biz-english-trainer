@@ -82,8 +82,16 @@ function Login(props) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
+  // 送信中の状態は App が持つ。「戻る」でトップに移ってこの画面が作り直されても
+  // 送信中のままにして、応答前に別のアカウントで送り直せないようにするため
+  // （後から届いた先の応答がセッション Cookie を上書きしうる）
+  const busy = props.busy;
+  const setBusy = props.setBusy;
   const [err, setErr] = useState("");
+  // 応答が届いた時点の画面。送信後に切り替わっていたら、古いエラーは出さない
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const h1Ref = useFocusOnNavigate(mode);
 
   const registering = mode === "register";
   // 確認欄の一致は画面側だけで見る。サーバーには username と password だけを送る。
@@ -105,6 +113,7 @@ function Login(props) {
     }
     setBusy(true);
     setErr("");
+    const sentMode = mode;
     try {
       const res = await fetch(registering ? "/api/register" : "/api/login", {
         method: "POST",
@@ -119,7 +128,7 @@ function Login(props) {
       const ok = await props.onSuccess();
       if (!ok) throw new Error((registering ? "登録" : "ログイン") + "は成功しましたが、セッションを確認できませんでした。ブラウザがCookieを拒否していないか確認してください。");
     } catch (e2) {
-      setErr(e2.message);
+      if (modeRef.current === sentMode) setErr(e2.message);
       setBusy(false);
     }
   }
@@ -129,7 +138,7 @@ function Login(props) {
     <header>
       <${Hero} />
       <div>
-        <h1>Native Biz-English Trainer</h1>
+        <h1 ref=${h1Ref} tabIndex="-1">Native Biz-English Trainer</h1>
         <p>${registering
           ? "ユーザー名とパスワードを決めて会員登録してください。登録するとすぐに使えます。"
           : "ログインしてご利用ください。初めての方は会員登録してください。"}</p>
@@ -175,16 +184,17 @@ function Login(props) {
 
 /** 未ログイン時のトップページ。右上のボタンからログインか会員登録に進む */
 function Top(props) {
+  const h1Ref = useFocusOnNavigate("top");
   return html`
   <div class="wrap">
     <nav class="topbar" aria-label="アカウント">
-      <button type="button" class="ghost" onClick=${() => props.onNavigate("login")}>ログイン</button>
-      <button type="button" onClick=${() => props.onNavigate("register")}>会員登録</button>
+      <button type="button" class="ghost" onClick=${() => props.onNavigate("login")} disabled=${props.busy}>ログイン</button>
+      <button type="button" onClick=${() => props.onNavigate("register")} disabled=${props.busy}>会員登録</button>
     </nav>
     <header>
       <${Hero} />
       <div>
-        <h1>その一言、相手にはこう聞こえています</h1>
+        <h1 ref=${h1Ref} tabIndex="-1">その一言、相手にはこう聞こえています</h1>
         <p>場面とつい言ってしまう英語を入れると、ネイティブの言い方と受け取られ方の違いを1枚のノートにまとめます。</p>
       </div>
     </header>
@@ -206,15 +216,39 @@ function Top(props) {
 const GUEST_ROUTES = { "#/login": "login", "#/register": "register" };
 const guestViewFromHash = () => GUEST_ROUTES[location.hash] || "top";
 
+// 画面を切り替えたら、遷移先の見出しにフォーカスを移す。押したボタンが消えて
+// フォーカスが失われると、キーボードや読み上げの利用者に新しい画面の開始位置が伝わらないため。
+// 最初の表示では動かさない（ページを開いただけでフォーカスを奪わないため）。
+let focusAfterNavigate = false;
+
+function useFocusOnNavigate(key) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!focusAfterNavigate) return;
+    focusAfterNavigate = false;
+    if (ref.current) ref.current.focus();
+  }, [key]);
+  return ref;
+}
+
 function useGuestView() {
   const [guestView, setGuestView] = useState(guestViewFromHash);
+  const viewRef = useRef(guestView);
+  viewRef.current = guestView;
   useEffect(() => {
-    const onHash = () => setGuestView(guestViewFromHash());
+    const onHash = () => {
+      const next = guestViewFromHash();
+      // navigate() がハッシュを書き換えた直後の hashchange では表示が変わらない。
+      // そのときにフラグを立てると消えずに残るため、表示が変わるときだけ立てる
+      if (next !== viewRef.current) focusAfterNavigate = true;
+      setGuestView(next);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   function navigate(next) {
     const hash = next === "top" ? "" : "#/" + next;
+    focusAfterNavigate = true;
     // ログイン後はハッシュを消しているので、URL が同じでも表示は必ず切り替える
     if (location.hash !== hash) {
       if (hash) location.hash = hash;
@@ -243,6 +277,7 @@ function App() {
   const [quota, setQuota] = useState(null);
   const [clearOnClose, setClearOnClose] = useState(loadClearOnClose);
   const [guestView, navigate] = useGuestView();
+  const [authBusy, setAuthBusy] = useState(false);
   const ctlRef = useRef(null);
 
   function changeClearOnClose(on) {
@@ -267,6 +302,8 @@ function App() {
     try {
       const d = await (await fetch("/api/session")).json();
       setAuthed(!!d.authenticated);
+      // ログインできたら送信中の状態を戻す（ログアウト後のトップでボタンが押せるように）
+      if (d.authenticated) setAuthBusy(false);
       if (d.version) setApiVersion(d.version);
       // 値が無い場合も必ず上書きする。前のアカウントの値を引き継がないため。
       setQuota(d.quota || null);
@@ -374,8 +411,9 @@ function App() {
     return html`<div class="wrap"><div class="status"><span class="spin"></span>読み込んでいます…</div></div>`;
   }
   if (!authed) {
-    if (guestView === "top") return html`<${Top} onNavigate=${navigate} />`;
-    return html`<${Login} mode=${guestView} onNavigate=${navigate} onSuccess=${loadSession} />`;
+    if (guestView === "top") return html`<${Top} busy=${authBusy} onNavigate=${navigate} />`;
+    return html`<${Login} mode=${guestView} busy=${authBusy} setBusy=${setAuthBusy}
+      onNavigate=${navigate} onSuccess=${loadSession} />`;
   }
 
   return html`
