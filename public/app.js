@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.10.0";
+const APP_VERSION = "0.11.0";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -78,7 +78,7 @@ function Toggle(props) {
 
 /** ログイン・会員登録画面。mode で切り替える（登録しても同じ画面内で完結させる） */
 function Login(props) {
-  const [mode, setMode] = useState("login"); // "login" | "register"
+  const mode = props.mode; // "login" | "register"。URL のハッシュが正本
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -89,12 +89,12 @@ function Login(props) {
   // 確認欄の一致は画面側だけで見る。サーバーには username と password だけを送る。
   const canSubmit = !busy && username.trim() && password && (!registering || confirm);
 
-  function switchMode(next) {
-    setMode(next);
+  // 画面内のリンクでもブラウザの「戻る」「進む」でも、モードが変わったら入力とエラーを消す
+  useEffect(() => {
     setPassword("");
     setConfirm("");
     setErr("");
-  }
+  }, [mode]);
 
   async function submit(e) {
     e.preventDefault();
@@ -156,7 +156,7 @@ function Login(props) {
           autocomplete="new-password" />
       </label>`}
       <div class="row">
-        <button type="button" class="link" onClick=${() => switchMode(registering ? "login" : "register")} disabled=${busy}>
+        <button type="button" class="link" onClick=${() => props.onNavigate(registering ? "login" : "register")} disabled=${busy}>
           ${registering ? "ログインはこちら" : "会員登録はこちら"}
         </button>
         <div class="spacer"></div>
@@ -166,8 +166,64 @@ function Login(props) {
       </div>
       <div class=${"status" + (err ? " err" : "")} role="status" aria-live="polite">${err}</div>
     </form>
-    <footer class="ver">v${APP_VERSION}</footer>
+    <footer class="ver">
+      <button type="button" class="link" onClick=${() => props.onNavigate("top")} disabled=${busy}>トップに戻る</button>
+      <span>v${APP_VERSION}</span>
+    </footer>
   </div>`;
+}
+
+/** 未ログイン時のトップページ。右上のボタンからログインか会員登録に進む */
+function Top(props) {
+  return html`
+  <div class="wrap">
+    <nav class="topbar" aria-label="アカウント">
+      <button type="button" class="ghost" onClick=${() => props.onNavigate("login")}>ログイン</button>
+      <button type="button" onClick=${() => props.onNavigate("register")}>会員登録</button>
+    </nav>
+    <header>
+      <${Hero} />
+      <div>
+        <h1>その一言、相手にはこう聞こえています</h1>
+        <p>場面とつい言ってしまう英語を入れると、ネイティブの言い方と受け取られ方の違いを1枚のノートにまとめます。</p>
+      </div>
+    </header>
+
+    <ol class="sheet steps">
+      <li><b>場面を書く</b><span>例: 難関資格に合格した同僚から「I finally passed!」と報告された</span></li>
+      <li><b>つい言ってしまう表現を書く</b><span>例: Congratulations.</span></li>
+      <li><b>ノートを受け取る</b><span>ネイティブならこう言う、の例文と、辞書サイトの出典つきの解説が届きます。</span></li>
+    </ol>
+
+    <p class="top-note">ご利用には会員登録（ユーザー名とパスワードだけ、メールアドレス不要）が必要です。1日に使える回数には上限があります。</p>
+    <footer class="ver"><span></span><span>v${APP_VERSION}</span></footer>
+  </div>`;
+}
+
+// ---------- 未ログイン時の画面切り替え ----------
+// URL のハッシュで持つ。ブラウザの「戻る」でトップに戻れるようにするため。
+// サーバー側のルーティングは変えない（ハッシュはサーバーに送られない）。
+const GUEST_ROUTES = { "#/login": "login", "#/register": "register" };
+const guestViewFromHash = () => GUEST_ROUTES[location.hash] || "top";
+
+function useGuestView() {
+  const [guestView, setGuestView] = useState(guestViewFromHash);
+  useEffect(() => {
+    const onHash = () => setGuestView(guestViewFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  function navigate(next) {
+    const hash = next === "top" ? "" : "#/" + next;
+    // ログイン後はハッシュを消しているので、URL が同じでも表示は必ず切り替える
+    if (location.hash !== hash) {
+      if (hash) location.hash = hash;
+      // ハッシュを空にすると末尾に # が残るため、履歴 API で消す
+      else history.pushState(null, "", location.pathname + location.search);
+    }
+    setGuestView(next);
+  }
+  return [guestView, navigate];
 }
 
 // ---------- 画面 ----------
@@ -186,6 +242,7 @@ function App() {
   // 残り回数。会員は { user, total }、管理者は { admin: true, remaining }（null は無制限）
   const [quota, setQuota] = useState(null);
   const [clearOnClose, setClearOnClose] = useState(loadClearOnClose);
+  const [guestView, navigate] = useGuestView();
   const ctlRef = useRef(null);
 
   function changeClearOnClose(on) {
@@ -213,6 +270,8 @@ function App() {
       if (d.version) setApiVersion(d.version);
       // 値が無い場合も必ず上書きする。前のアカウントの値を引き継がないため。
       setQuota(d.quota || null);
+      // ログイン済みなら #/login などを URL に残さない（ログアウト後にトップから始めるため）
+      if (d.authenticated && location.hash) history.replaceState(null, "", location.pathname + location.search);
       return !!d.authenticated;
     } catch (e) {
       setAuthed(false);
@@ -229,6 +288,7 @@ function App() {
     setQuota(null);
     setOutput(null);
     setStatus({ text: "", err: false });
+    navigate("top");
   }
 
   const preview = useMemo(() => {
@@ -271,6 +331,8 @@ function App() {
       }
       if (res.status === 401) {
         // セッション切れ。入力は残したままログイン画面へ戻す。
+        // ログイン後はハッシュを消しているため、明示的にログイン画面へ切り替える（しないとトップが開く）
+        navigate("login");
         setAuthed(false);
         throw new Error(ERR.unauthorized);
       }
@@ -312,7 +374,8 @@ function App() {
     return html`<div class="wrap"><div class="status"><span class="spin"></span>読み込んでいます…</div></div>`;
   }
   if (!authed) {
-    return html`<${Login} onSuccess=${loadSession} />`;
+    if (guestView === "top") return html`<${Top} onNavigate=${navigate} />`;
+    return html`<${Login} mode=${guestView} onNavigate=${navigate} onSuccess=${loadSession} />`;
   }
 
   return html`
