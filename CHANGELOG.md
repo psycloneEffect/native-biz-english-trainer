@@ -18,6 +18,14 @@
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.12.1] - 2026-12-22
+
+### 変更
+
+- 画面の説明文と入力欄の文言を「教科書通りで正しいはずなのに、相手には不自然に聞こえる英語」を
+  言い換えるサービスだと伝わる表現にそろえた。「つい言ってしまう表現」の欄は「教科書通りの表現」に改名し、
+  入力例も文法は正しいが不自然な英文に変えた。API の項目名と生成プロンプト、ノートの見出しは変えていない
+
 ## [0.12.0] - 2026-12-22
 
 ### 追加
@@ -334,7 +342,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.1
 [0.12.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.0
 [0.11.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.11.0
 [0.10.2]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.2
