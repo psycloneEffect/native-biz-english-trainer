@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.12.1";
+const APP_VERSION = "0.13.0";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -45,7 +45,7 @@ function QuotaBadge({ quota }) {
   return html`<span class=${"quota" + (left <= 2 ? " low" : "")}>本日の残り ${left} 回</span>`;
 }
 
-/** ヒーロー。NGの吹き出しとOKの吹き出しが入れ替わる様子を示す */
+/** ヒーロー。教科書通りの表現がネイティブらしい言い方に変わる様子を示す */
 function Hero() {
   return html`<svg class="art" viewBox="0 0 96 96" width="96" height="96" role="img"
     aria-label="教科書通りの表現がネイティブらしい言い方に変わる様子">
@@ -155,13 +155,7 @@ function Login(props) {
   <div class="wrap login-wrap">
     <div class="topbar"><${ThemeSwitch} /></div>
     <header>
-      <${Hero} />
-      <div>
-        <h1 ref=${h1Ref} tabIndex="-1">ビジネス英語の<wbr />言い換えノート</h1>
-        <p>${registering
-          ? "ユーザー名とパスワードを決めて会員登録してください。登録するとすぐに使えます。"
-          : "ログインしてご利用ください。初めての方は会員登録してください。"}</p>
-      </div>
+      <h1 ref=${h1Ref} tabIndex="-1">${registering ? "会員登録" : "ログイン"}</h1>
     </header>
 
     <form class="sheet" onSubmit=${submit}>

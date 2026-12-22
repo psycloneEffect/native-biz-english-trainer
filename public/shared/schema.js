@@ -20,11 +20,11 @@ export const SCHEMA = [
   { key: "lead", required: true,
     desc: "この場面でその表現がなぜ良いのかを1〜2文で" },
   { key: "ng_phrases", required: true, type: "string[]",
-    desc: "1件目は入力のNG表現そのまま。似たNG表現があれば最大2件まで追加" },
+    desc: "1件目は入力の ng をそのまま。似た「教科書通りだが不自然な表現」があれば最大2件まで追加" },
   { key: "why_ng", required: true,
     desc: "2〜3段落。段落の区切りは \\n\\n（JSON文字列としてエスケープした改行）で表す。生の改行を文字列に含めないこと" },
   { key: "impression", required: true, type: "object",
-    desc: "NG表現とネイティブ表現で、相手の受け取り方がどう変わるか",
+    desc: "ng の表現と native の表現で、相手の受け取り方がどう変わるか",
     fields: {
       listener: { desc: "この場面の聞き手を短く（例: 難関資格に合格した同僚）" },
       ng: { required: true, desc: "ng表現を言われた相手が受ける印象・心の声を1〜2文で" },
@@ -119,11 +119,11 @@ export function toMarkdown(d, situation) {
   const L = [];
   L.push("**シチュエーション:** " + cell(situation), "", d.lead.trim(), "");
 
-  L.push("### ❌ 日本人がやりがちなNGフレーズ", "");
+  L.push("### ❌ 教科書通りなのに不自然なフレーズ", "");
   const ngList = d.ng_phrases.filter(filled);
   ngList.forEach((p) => L.push("* " + code(p)));
 
-  L.push("", "### 💡 なぜNGなのか？（ニュアンスの解説）", "");
+  L.push("", "### 💡 なぜ不自然に聞こえるのか？（ニュアンスの解説）", "");
   d.why_ng.trim().split(/\n\s*\n/).forEach((para, i, arr) => {
     L.push(para.trim());
     if (i < arr.length - 1) L.push("");
@@ -137,7 +137,7 @@ export function toMarkdown(d, situation) {
   L.push("| ⭕️ " + code(cell(d.native)) + " | " + cell(im.native) + " |");
   if (filled(im.gap)) L.push("", "**差が生むもの:** " + cell(im.gap));
 
-  L.push("", "### ⭕️ ネイティブが使う自然なOKフレーズ", "");
+  L.push("", "### ⭕️ ネイティブが使う自然なフレーズ", "");
   L.push("* **Standard（同僚や普段のやり取り）:**", "  * " + code(d.standard.en), "  * 日本語訳: " + d.standard.ja.trim(), "");
   L.push("* **Formal（上司や顧客・丁寧なやり取り）:**", "  * " + code(d.formal.en), "  * 日本語訳: " + d.formal.ja.trim(), "");
 
