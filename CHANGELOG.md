@@ -18,6 +18,21 @@
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.13.0] - 2026-12-22
+
+### 変更
+
+- 生成ノートの見出しを、画面の説明と同じ「教科書通りなのに不自然」という考え方にそろえた。
+  「❌ 日本人がやりがちなNGフレーズ」は「❌ 教科書通りなのに不自然なフレーズ」、
+  「💡 なぜNGなのか？（ニュアンスの解説）」は「💡 なぜ不自然に聞こえるのか？（ニュアンスの解説）」、
+  「⭕️ ネイティブが使う自然なOKフレーズ」は「⭕️ ネイティブが使う自然なフレーズ」になる
+- 生成プロンプトと出力項目の説明も同じ考え方にそろえた。入力に文法や語法の誤りがあれば、
+  解説で指摘するよう指示を足した
+- ログイン・会員登録画面からヒーロー画像と説明文を外し、見出しを「ログイン」「会員登録」だけにした。
+  サービスの説明はトップページに残る
+- API の項目名（`situation`、`ng`、`native`）と応答 JSON のキー、Secret、`vars`、KV は変えていないため、
+  再ログインは不要。保存済みのノートは変わらない
+
 ## [0.12.1] - 2026-12-22
 
 ### 変更
@@ -342,7 +357,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.13.0
 [0.12.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.1
 [0.12.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.0
 [0.11.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.11.0
