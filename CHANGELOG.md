@@ -14,13 +14,6 @@
 
 ## [Unreleased]
 
-### 変更
-
-- 公開先を別の Cloudflare アカウントへ移し、公開URLが
-  <https://native-biz-english-trainer.ai-education-services.workers.dev/> に変わった。
-  旧アカウントの会員は 0 件で、移す会員情報は無かった（#42）
-- KV の binding `QUOTA` の接続先を、新しいアカウントの `native_biz_english_trainer_rate_limit` に変えた（#42）
-
 ### 追加予定
 
 - Claude API 呼び出しのタイムアウト（課題3）
