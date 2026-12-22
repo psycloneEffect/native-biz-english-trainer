@@ -28,7 +28,7 @@ ADR 0001 の10章の未決事項を決める。最低限、次の3つが決ま�
 
 ### 1-1. 所内インスタンスを守る（公開前に必須）
 
-デモのURLから workers.dev のサブドメイン（`ai-builds-lab`）が分かるため、
+デモのURLから workers.dev のサブドメイン（`ai-education-services`）が分かるため、
 所内インスタンスのURLは隠しても推測できる。そして所内のログインには試行回数の制限がない。
 
 - [ ] 所内インスタンスの前段に Cloudflare Access を置く
@@ -86,7 +86,7 @@ Default Workspace にはワークスペース単位の費用上限を設定で�
 ### 3-2. Turnstile
 
 - [ ] Turnstile → Add widget
-  - Hostname: デモのURLのホスト名（`native-english-trainner-demo.ai-builds-lab.workers.dev`）
+  - Hostname: デモのURLのホスト名（`native-english-trainner-demo.ai-education-services.workers.dev`）
   - Widget mode: Invisible（または Managed）
 - [ ] Site key を控える（公開値。`wrangler.jsonc` の `TURNSTILE_SITE_KEY` に書く）
 - [ ] Secret key は Secret として扱う（フェーズ5で Worker に登録する）
