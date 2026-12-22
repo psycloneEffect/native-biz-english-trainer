@@ -18,6 +18,16 @@
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.11.0] - 2026-12-22
+
+### 追加
+
+- 未ログイン時のトップページ。右上の「ログイン」「会員登録」から各画面に進む
+  （Issue #14 の画面構成）。画面は URL のハッシュ（`#/login`、`#/register`）で切り替わり、
+  ブラウザの「戻る」でトップに戻れる。ログアウト後もトップページに戻る
+- ログイン・会員登録画面に「トップに戻る」リンク。画面だけの変更で、API、Secret、`vars`、
+  KV のキーは変えていないため、再ログインは不要
+
 ## [0.10.2] - 2026-12-22
 
 ### 追加
@@ -311,7 +321,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.11.0
 [0.10.2]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.2
 [0.10.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.1
 [0.10.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.0

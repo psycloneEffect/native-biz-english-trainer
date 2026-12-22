@@ -146,7 +146,10 @@ pre.raw{margin:0;white-space:pre-wrap;word-break:break-word;font-size:.85rem;lin
 }
 
 /* バージョン表示 */
-.ver{margin-top:28px;text-align:right;font-family:var(--en);font-size:.75rem;color:var(--muted);opacity:.7}
+.ver{margin-top:28px;text-align:right;font-family:var(--en);font-size:.75rem;color:var(--muted)}
+/* 薄くするのは版番号だけ。リンク（ログアウト、トップに戻る）は文字のコントラストを保つ */
+.ver > span{opacity:.7}
+.ver button.link{color:var(--ink)}
 .version-warn{margin-top:14px;padding:10px 14px;border-radius:10px;
   background:var(--ng-soft);color:var(--ng);font-size:.85rem;line-height:1.6}
 
@@ -161,6 +164,18 @@ button.link{background:transparent;border:0;padding:0;color:var(--muted);font-si
 button.link:hover:not(:disabled){color:var(--ink)}
 button.link:active:not(:disabled){transform:none}
 .hint{margin:-6px 0 12px;color:var(--muted);font-size:.78rem}
+
+/* 未ログイン時のトップページ */
+.topbar{display:flex;justify-content:flex-end;gap:10px;margin:-12px 0 20px}
+.topbar button{padding:8px 16px;font-size:.88rem}
+.topbar button.ghost{padding:6px 14px}
+.steps{margin:0;padding:18px 22px 18px 44px;display:grid;gap:12px}
+.steps li{padding-left:4px}
+.steps li::marker{font-family:var(--en);font-weight:700;color:var(--ink)}
+.steps b{display:block}
+.steps span{display:block;color:var(--muted);font-size:.85rem;line-height:1.6}
+h1[tabindex="-1"]:focus{outline:none}
+.top-note{margin:16px 2px 0;color:var(--muted);font-size:.82rem;line-height:1.7}
 
 /* 残り実行回数 */
 .quota{font-family:var(--en);font-size:.8rem;font-weight:700;color:var(--muted);
