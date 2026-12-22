@@ -19,7 +19,7 @@
   // id は KV Namespace の ID（秘密情報ではない）。
   // 0.10.0 から会員情報（キー接頭辞 user:）もこの KV に保存する。消すと全会員が失われる。
   "kv_namespaces": [
-    { "binding": "QUOTA", "id": "c984207846054c8c9dab0723346ad3e1" }
+    { "binding": "QUOTA", "id": "b07a742bf48e4ab78d1b12ea1972db4b" }
   ],
 
   "vars": {
