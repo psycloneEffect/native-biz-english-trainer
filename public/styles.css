@@ -2,29 +2,29 @@
   --paper:#F1F6EF;        /* 若草がかった紙 */
   --card:#FFFFFF;
   --ink:#14472E;          /* 深緑。本文もこの色で、黒は使わない */
-  --muted:#5E7A69;
+  --muted:#56705F;
   --line:#D7E4D5;
   --leaf:#34A05A;         /* 主動線 */
   --leaf-dark:#257742;
+  --btn:#257742;          /* ボタンの面。白文字が読めるよう --leaf より濃くする（4.5:1 以上） */
+  --btn-edge:#1B5A31;
   --leaf-soft:#E4F3E6;
   --ng:#E2603F;           /* NGは赤ではなく橙。責めない色 */
   --ng-soft:#FCEDE8;
-  --gold:#C98A12;         /* 番号 */
+  --gold:#C98A12;         /* 管理者表示の下地 */
+  --ng-text:#B5431F;      /* 文字に使う橙と金。線や面の色のままでは薄くて読みにくい */
+  --gold-text:#7F5506;
   --on-leaf:#FFFFFF;
   --jp:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",system-ui,sans-serif;
   --en:"Nunito","Zen Maru Gothic",system-ui,sans-serif;
   --r:14px;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --paper:#10231A; --card:#17301F; --ink:#E7F2E6; --muted:#9CBBA6; --line:#2C4636;
-    --leaf:#5FC57F; --leaf-dark:#3E9E5E; --leaf-soft:#1E3D2A;
-    --ng:#F58E70; --ng-soft:#3A2620; --gold:#F5C45E; --on-leaf:#0E1F16;
-  }
-}
+/* data-theme は theme.js が描画前に必ず付ける（未選択なら OS の設定）。
+   OS の設定をここでも見ると同じ配色を2か所に書くことになるため、メディアクエリは使わない */
 :root[data-theme="dark"]{
   --paper:#10231A; --card:#17301F; --ink:#E7F2E6; --muted:#9CBBA6; --line:#2C4636;
-  --leaf:#5FC57F; --leaf-dark:#3E9E5E; --leaf-soft:#1E3D2A;
+  --leaf:#5FC57F; --leaf-dark:#7DD697; --leaf-soft:#1E3D2A;
+  --btn:#5FC57F; --btn-edge:#3E9E5E; --ng-text:#F58E70; --gold-text:#F5C45E;
   --ng:#F58E70; --ng-soft:#3A2620; --gold:#F5C45E; --on-leaf:#0E1F16;
 }
 
@@ -49,7 +49,7 @@ header p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.7}
 }
 .field textarea{resize:vertical;min-height:4.2em;line-height:1.7}
 .field.ok input,.field.ng input{font-family:var(--en);font-size:1.2rem;font-weight:600}
-.field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:.55;font-weight:400}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:1;font-weight:400}
 .field input:focus,.field textarea:focus{border-color:var(--leaf)}
 .field.ok input{border-color:var(--leaf-soft);background:var(--leaf-soft)}
 .field.ng input{border-color:var(--ng-soft);background:var(--ng-soft)}
@@ -58,21 +58,21 @@ header p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.7}
 
 .clear-btn{
   position:absolute;right:8px;bottom:9px;width:24px;height:24px;padding:0;line-height:22px;text-align:center;
-  border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1rem;font-weight:400;cursor:pointer;opacity:.65;
+  border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1rem;font-weight:400;cursor:pointer;
 }
-.clear-btn:hover{opacity:1;background:var(--line)}
+.clear-btn:hover{color:var(--ink);background:var(--line)}
 .clear-btn:active{transform:none}
 
 /* ---- 操作行 ---- */
 .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .field.no{width:96px;margin-bottom:0}
-.field.no input{font-family:var(--en);font-size:1.05rem;font-weight:700;text-align:center;padding:11px 12px;color:var(--gold)}
+.field.no input{font-family:var(--en);font-size:1.05rem;font-weight:700;text-align:center;padding:11px 12px;color:var(--gold-text)}
 .spacer{flex:1}
 
 button{
   font-family:var(--jp);font-weight:700;font-size:.95rem;cursor:pointer;
   border-radius:12px;padding:11px 22px;
-  background:var(--leaf);color:var(--on-leaf);border:0;border-bottom:3px solid var(--leaf-dark);
+  background:var(--btn);color:var(--on-leaf);border:0;border-bottom:3px solid var(--btn-edge);
 }
 button:active:not(:disabled){transform:translateY(2px);border-bottom-width:1px}
 button.ghost{background:transparent;color:var(--muted);border:2px solid var(--line);border-bottom-width:2px;padding:9px 16px}
@@ -81,7 +81,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 
 .status{margin-top:14px;font-size:.9rem;color:var(--muted);min-height:1.8em}
-.status.err{color:var(--ng)}
+.status.err{color:var(--ng-text)}
 .spin{display:inline-block;width:12px;height:12px;margin-right:7px;border-radius:50%;
   border:2px solid var(--leaf-soft);border-top-color:var(--leaf);animation:spin .8s linear infinite;vertical-align:-1px}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -113,14 +113,16 @@ pre.raw{margin:0;white-space:pre-wrap;word-break:break-word;font-size:.85rem;lin
 
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 
-/* トグルスイッチ（「閉じる」の右横） */
+/* トグルスイッチ（右上の配色の切り替えと、「閉じる」の右横）。
+   オフは枠だけ、オンは塗りにして、色を見分けにくくても区別できるようにする */
 .toggle{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--muted);user-select:none}
 .toggle input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.toggle .track{position:relative;flex:0 0 40px;width:40px;height:22px;border-radius:99px;background:var(--line);transition:background .15s}
-.toggle .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--card);
-  box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
-.toggle input:checked + .track{background:var(--leaf)}
-.toggle input:checked + .track .knob{transform:translateX(18px)}
+.toggle .track{position:relative;flex:0 0 40px;width:40px;height:22px;border-radius:99px;
+  box-shadow:inset 0 0 0 2px var(--muted);transition:background .15s}
+.toggle .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--muted);
+  transition:transform .15s}
+.toggle input:checked + .track{background:var(--leaf);box-shadow:none}
+.toggle input:checked + .track .knob{transform:translateX(18px);background:var(--card)}
 .toggle input:checked ~ .toggle-label{color:var(--ink)}
 .toggle input:focus-visible + .track{outline:3px solid var(--leaf);outline-offset:2px}
 .toggle input:disabled ~ *{opacity:.4;cursor:not-allowed}
@@ -147,11 +149,9 @@ pre.raw{margin:0;white-space:pre-wrap;word-break:break-word;font-size:.85rem;lin
 
 /* バージョン表示 */
 .ver{margin-top:28px;text-align:right;font-family:var(--en);font-size:.75rem;color:var(--muted)}
-/* 薄くするのは版番号だけ。リンク（ログアウト、トップに戻る）は文字のコントラストを保つ */
-.ver > span{opacity:.7}
 .ver button.link{color:var(--ink)}
 .version-warn{margin-top:14px;padding:10px 14px;border-radius:10px;
-  background:var(--ng-soft);color:var(--ng);font-size:.85rem;line-height:1.6}
+  background:var(--ng-soft);color:var(--ng-text);font-size:.85rem;line-height:1.6}
 
 /* ログイン画面 */
 .login-wrap{max-width:460px}
@@ -165,10 +165,13 @@ button.link:hover:not(:disabled){color:var(--ink)}
 button.link:active:not(:disabled){transform:none}
 .hint{margin:-6px 0 12px;color:var(--muted);font-size:.78rem}
 
-/* 未ログイン時のトップページ */
-.topbar{display:flex;justify-content:flex-end;gap:10px;margin:-12px 0 20px}
+/* 全画面の右上。配色のスイッチと、未ログイン時のトップではログイン・会員登録 */
+.topbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px 16px;margin:-12px 0 20px}
+.topbar nav{display:flex;gap:10px}
 .topbar button{padding:8px 16px;font-size:.88rem}
 .topbar button.ghost{padding:6px 14px}
+
+/* 未ログイン時のトップページ */
 .steps{margin:0;padding:18px 22px 18px 44px;display:grid;gap:12px}
 .steps li{padding-left:4px}
 .steps li::marker{font-family:var(--en);font-weight:700;color:var(--ink)}
@@ -180,8 +183,8 @@ h1[tabindex="-1"]:focus{outline:none}
 /* 残り実行回数 */
 .quota{font-family:var(--en);font-size:.8rem;font-weight:700;color:var(--muted);
   padding:7px 12px;border-radius:99px;background:var(--leaf-soft)}
-.quota.low{color:var(--ng);background:var(--ng-soft)}
+.quota.low{color:var(--ng-text);background:var(--ng-soft)}
 
 /* 管理者の表示。残り回数と同じ位置に出し、色だけで役割を区別する */
-.quota.admin{color:var(--gold);background:color-mix(in srgb, var(--gold) 14%, transparent)}
-.quota.admin.low{color:var(--ng);background:var(--ng-soft)}
+.quota.admin{color:var(--gold-text);background:color-mix(in srgb, var(--gold) 14%, transparent)}
+.quota.admin.low{color:var(--ng-text);background:var(--ng-soft)}

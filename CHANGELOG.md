@@ -18,6 +18,19 @@
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.12.0] - 2026-12-22
+
+### 追加
+
+- 全画面の右上に、ライトモードとダークモードの切替スイッチ。選択はこのブラウザの localStorage
+  （`trainer-theme`）に保存し、一度も選んでいなければこれまでどおり OS の設定に従う（#49）
+
+### 変更
+
+- 文字と背景のコントラスト比を WCAG の 4.5:1 以上に上げた。ライトモードのボタン（3.32:1）、
+  補助の文字、入力例、版番号、エラーや残り回数の橙、ファイル番号の金、ダークモードのリンクと選択中のタブが対象（#49）
+- スイッチのオフを枠だけの表示にした。背景との差が小さく、形が見えにくかったため（#49）
+
 ## [0.11.0] - 2026-12-22
 
 ### 追加
@@ -321,7 +334,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.0
 [0.11.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.11.0
 [0.10.2]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.2
 [0.10.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.1

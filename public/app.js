@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.11.0";
+const APP_VERSION = "0.12.0";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -76,6 +76,24 @@ function Toggle(props) {
   </label>`;
 }
 
+/**
+ * ライト／ダークモードの切替スイッチ。全画面の右上に出す。
+ * 配色の正本は theme.js が持つ。OS や別のタブでの切り替えでも表示を合わせるため、変更を購読する。
+ */
+function ThemeSwitch() {
+  const api = window.trainerTheme;
+  const [theme, setTheme] = useState(() => (api ? api.get() : "light"));
+  useEffect(() => {
+    if (!api) return undefined;
+    setTheme(api.get()); // 最初の描画から購読までの間に変わった分を拾う
+    return api.subscribe(setTheme);
+  }, []);
+  // theme.js を読み込めなかったときは、スイッチだけを隠して画面は使えるようにする
+  if (!api) return null;
+  return html`<${Toggle} checked=${theme === "dark"} onChange=${(on) => api.set(on ? "dark" : "light")}
+    label="ダークモード" title="配色を切り替えます（設定はこのブラウザに保存）" />`;
+}
+
 /** ログイン・会員登録画面。mode で切り替える（登録しても同じ画面内で完結させる） */
 function Login(props) {
   const mode = props.mode; // "login" | "register"。URL のハッシュが正本
@@ -135,6 +153,7 @@ function Login(props) {
 
   return html`
   <div class="wrap login-wrap">
+    <div class="topbar"><${ThemeSwitch} /></div>
     <header>
       <${Hero} />
       <div>
@@ -187,10 +206,13 @@ function Top(props) {
   const h1Ref = useFocusOnNavigate("top");
   return html`
   <div class="wrap">
-    <nav class="topbar" aria-label="アカウント">
-      <button type="button" class="ghost" onClick=${() => props.onNavigate("login")} disabled=${props.busy}>ログイン</button>
-      <button type="button" onClick=${() => props.onNavigate("register")} disabled=${props.busy}>会員登録</button>
-    </nav>
+    <div class="topbar">
+      <${ThemeSwitch} />
+      <nav aria-label="アカウント">
+        <button type="button" class="ghost" onClick=${() => props.onNavigate("login")} disabled=${props.busy}>ログイン</button>
+        <button type="button" onClick=${() => props.onNavigate("register")} disabled=${props.busy}>会員登録</button>
+      </nav>
+    </div>
     <header>
       <${Hero} />
       <div>
@@ -408,7 +430,10 @@ function App() {
   }
 
   if (authed === null) {
-    return html`<div class="wrap"><div class="status"><span class="spin"></span>読み込んでいます…</div></div>`;
+    return html`<div class="wrap">
+      <div class="topbar"><${ThemeSwitch} /></div>
+      <div class="status"><span class="spin"></span>読み込んでいます…</div>
+    </div>`;
   }
   if (!authed) {
     if (guestView === "top") return html`<${Top} busy=${authBusy} onNavigate=${navigate} />`;
@@ -418,6 +443,7 @@ function App() {
 
   return html`
   <div class="wrap">
+    <div class="topbar"><${ThemeSwitch} /></div>
     <header>
       <${Hero} />
       <div>

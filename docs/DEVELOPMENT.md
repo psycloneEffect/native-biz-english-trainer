@@ -10,6 +10,7 @@ Native Biz-English Trainer の構成、デプロイ、設定、版の管理に�
 ```text
 public/index.html          画面。React は CDN から読み込むためビルド不要
 public/app.js              画面のロジック。JSX の代わりに htm を使用（ES モジュール）
+public/theme.js            ライト／ダークモードの切り替え（描画前に <head> で同期に読み込む）
 public/styles.css          スタイル
 public/favicon.ico         タブのアイコン（16・32・48px）
 public/apple-touch-icon.png  ホーム画面用のアイコン（180px）
