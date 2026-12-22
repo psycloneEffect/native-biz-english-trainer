@@ -32,7 +32,7 @@ import { consume, peek } from "./quota.js";
 import { registerUser, verifyUser } from "./users.js";
 
 /** このWorkerのバージョン。public/app.js の APP_VERSION と対で更新する。 */
-const WORKER_VERSION = "0.10.0";
+const WORKER_VERSION = "0.10.1";
 
 const json = (body, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(body), {
@@ -89,8 +89,8 @@ async function readJson(request) {
 
 async function handleRegister(request, env) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  // 会員は KV に保存する。KV が無ければ登録も回数制限もできないので止める
-  if (!env.QUOTA) return json({ error: "auth_not_configured" }, 500);
+  // 会員は USERS、登録回数の制限は QUOTA の KV を使う。どちらが欠けても止める
+  if (!env.USERS || !env.QUOTA) return json({ error: "auth_not_configured" }, 500);
 
   // request.json() は Content-Type を見ない。application/json に限らないと、第三者サイトの
   // text/plain フォーム送信で閲覧者の IP を使って登録させられ、IP ごとの登録上限を迂回される。
@@ -130,7 +130,8 @@ async function handleLogin(request, env) {
     return json({ ok: true, role: "admin", version: WORKER_VERSION }, 200, { "set-cookie": sessionCookie(session) });
   }
 
-  if (!env.QUOTA) return json({ error: "auth_not_configured" }, 500);
+  // 会員の照合に使うのは USERS だけなので、QUOTA が無くてもログインはできる
+  if (!env.USERS) return json({ error: "auth_not_configured" }, 500);
   let username;
   try {
     username = await verifyUser(env, body.username, body.password);

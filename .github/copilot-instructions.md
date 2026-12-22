@@ -24,7 +24,7 @@ Cloudflare Workers と静的アセットで動く社内ツールです。プレ�
 次の変更は、理由が PR に書かれていなければ指摘してください。
 
 - Worker の `name`。`trainner` の綴りは、Secret を失わないために意図して残しています。綴りの修正を提案しないでください。
-- KV の binding 名 `QUOTA` と、localStorage のキー `trainer-next-no`
+- KV の binding 名 `QUOTA`・`USERS` と、localStorage のキー `trainer-next-no`
 - `MAX_DICTIONARY_LOOKUPS`、`MAX_CONTINUATIONS`、`max_tokens`、`MAX_INPUT_LEN`、`DICT_DOMAINS`、実行回数の上限を増やす変更。API の費用が増えます。
 
 ## 指摘しないこと

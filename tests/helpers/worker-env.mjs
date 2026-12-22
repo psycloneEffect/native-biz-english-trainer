@@ -35,6 +35,7 @@ export function makeEnv(overrides = {}) {
     ANTHROPIC_API_KEY: "dummy-not-a-real-key",
     MODEL: "test-model-from-env",
     QUOTA: fakeKv(),
+    USERS: fakeKv(),
     ASSETS: { fetch: async (req) => new Response("asset:" + new URL(req.url).pathname) },
     ...overrides,
   };
