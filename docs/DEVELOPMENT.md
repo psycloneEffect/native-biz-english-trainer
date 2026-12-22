@@ -11,6 +11,8 @@ Native Biz-English Trainer の構成、デプロイ、設定、版の管理に�
 public/index.html          画面。React は CDN から読み込むためビルド不要
 public/app.js              画面のロジック。JSX の代わりに htm を使用（ES モジュール）
 public/styles.css          スタイル
+public/favicon.ico         タブのアイコン（16・32・48px）
+public/apple-touch-icon.png  ホーム画面用のアイコン（180px）
 public/shared/schema.js    出力スキーマ・検証・Markdown 組み立ての正本（Worker と画面で共有）
 worker/index.js            ルーティングとレスポンス整形
 worker/claude.js           Claude API の呼び出し、pause_turn の継続、JSON の取り出し

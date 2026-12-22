@@ -138,7 +138,7 @@ function Login(props) {
     <header>
       <${Hero} />
       <div>
-        <h1 ref=${h1Ref} tabIndex="-1">Native Biz-English Trainer</h1>
+        <h1 ref=${h1Ref} tabIndex="-1">ビジネス英語の<wbr />言い換えノート</h1>
         <p>${registering
           ? "ユーザー名とパスワードを決めて会員登録してください。登録するとすぐに使えます。"
           : "ログインしてご利用ください。初めての方は会員登録してください。"}</p>
