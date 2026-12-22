@@ -17,8 +17,8 @@ worker/claude.js           Claude API の呼び出し、pause_turn の継続、J
 worker/prompt.js           システムプロンプトと指示文
 worker/input.js            リクエストの正規化と検証
 worker/auth.js             管理者ログインの検証と、署名付き Cookie によるセッション管理
-worker/users.js            会員の登録・ログイン検証（KV に保存、パスワードは PBKDF2 のハッシュ）
-worker/quota.js            KV による日次の実行回数制限と、会員登録の回数制限
+worker/users.js            会員の登録・ログイン検証（KV の USERS に保存、パスワードは PBKDF2 のハッシュ）
+worker/quota.js            KV の QUOTA による日次の実行回数制限と、会員登録の回数制限
 wrangler.jsonc             Worker の設定
 .github/workflows/         PR の版チェックと、タグ・Release の自動作成
 .github/scripts/           上記ワークフローの中身（手元でも実行できる）
@@ -96,14 +96,32 @@ Secret の値はダッシュボードで読み返せない。分からなくな�
 ### 4. 実行回数の上限と会員情報（KV）
 
 トークンの使われすぎを防ぐため、1日あたりの実行回数に上限を設ける。
-同じ KV には会員情報も保存する（キー接頭辞 `user:`。実行回数のキーとは混ざらない）。
-**KV は会員登録・会員のログイン・生成のすべてに必要。** 無いと会員は使えない。
+KV Namespace は、実行回数と会員情報で分けて2つ使う。
 
-1. ダッシュボード → Storage & Databases → KV → Create a namespace
-2. 作成された **Namespace ID** を `wrangler.jsonc` の `kv_namespaces` に記入してコミット
+| binding | Namespace 名 | 保存するもの | 中のキーを消した場合 |
+| --- | --- | --- | --- |
+| `QUOTA` | `native_biz_english_trainer_rate_limit` | 実行回数と会員登録回数のカウンタ（`gen:` / `reg:`） | 当日の回数がリセットされる |
+| `USERS` | `native_biz_english_trainer_users` | 会員情報（`user:`） | **その会員が失われる** |
 
-**binding は必ず `QUOTA` にする。** ダッシュボードが例示する `KV_BINDING` のままだと、
-JSON は正しくても `quota_not_configured` になる。Namespace ID は秘密情報ではない。
+分けているのは、回数をリセットするつもりの操作で会員を失わないようにするため。
+回数をリセットするときは `QUOTA` 側のキーだけを消し、`USERS` には触れない。
+Namespace 自体はどちらも消さない。接続先が無くなり、アプリが動かなくなる。
+
+1. ダッシュボード → Storage & Databases → KV → Create a namespace で、2つ作る
+2. それぞれの **Namespace ID** を `wrangler.jsonc` の `kv_namespaces` に記入してコミット
+
+**binding は必ず `QUOTA` と `USERS` にする。** ダッシュボードが例示する `KV_BINDING` のままだと、
+JSON は正しくても動かない。Namespace ID は秘密情報ではない。
+
+必要な binding は操作ごとに違う。
+
+| 操作 | 必要な binding | 欠けているときのエラー |
+| --- | --- | --- |
+| 会員登録 | `USERS` と `QUOTA` | `auth_not_configured` |
+| 会員のログイン | `USERS` | `auth_not_configured` |
+| 会員の生成 | `QUOTA` | `quota_not_configured` |
+| 管理者の生成 | `ADMIN_DAILY_LIMIT` を設定しているときは `QUOTA` | `quota_not_configured` |
+| 管理者のログイン | 不要 | なし |
 
 上限は `wrangler.jsonc` の `vars` で変える。ダッシュボードで Variable として追加しても、
 次のデプロイで `wrangler.jsonc` の内容に上書きされて消える。
@@ -118,9 +136,8 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 
 - **カウントは Claude API を呼ぶ前に加算する。** 生成が失敗してもトークンは消費されるため、
   成功時だけ数えると再試行で上限が意味をなさなくなる。
-- **KV が未設定だと、会員は生成できない**（`quota_not_configured`）。登録とログインも
-  `auth_not_configured` で止まる。管理者のログインと、無制限の管理者の生成だけは KV なしで通る。
-  設定漏れで上限なしに動くより止まる方が安全、という判断。
+- **`QUOTA` が未設定だと、会員は生成できない**（`quota_not_configured`）。無制限の管理者の生成だけは
+  `QUOTA` なしで通る。設定漏れで上限なしに動くより止まる方が安全、という判断。
 - **KV は結果整合のため、同時実行で数回ぶん超過しうる。** 厳密な上限が要るなら
   Durable Object に置き換える。ここは桁違いの使われ方を止めるのが目的。
 - 会員の区別は、ユーザー名のハッシュ（SHA-256 の先頭8バイト）をキーに使う。
@@ -129,13 +146,13 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 - 接続元は IP のハッシュで区別し、IPv6 は /64 単位でまとめる（一時アドレスで登録上限・生成上限を
   すり抜けられないようにするため）。共有回線では全員が同じ接続元として数えられ、
   同じ回線の会員どうしは接続元の枠（`PER_CLIENT_LIMIT`）を分け合う。
-- 会員情報: キー `user:<ユーザー名>`、値は salt とパスワードのハッシュ（PBKDF2-SHA-256、10000回）。
+- 会員情報: `USERS` のキー `user:<ユーザー名>`、値は salt とパスワードのハッシュ（PBKDF2-SHA-256、10000回）。
   反復回数は Workers の Free プランの CPU 時間（1リクエスト 10ms）に収めるための値で、10万回は約16msかかり
   エラー 1102 になるおそれがある。推奨値より弱いが、ハッシュが漏れるのは KV（Cloudflare アカウント）が
   侵害された場合に限られるとして受け入れた。有料プランに移ったら `worker/users.js` で上げてよい
   （回数は会員ごとに保存しているので、既存の会員もログインできる）。
   キーのユーザー名は平文。パスワードの変更・会員の削除をする画面や API は無い。
-- 会員を削除するには KV の `user:<ユーザー名>` キーを消す。ただし**発行済みのセッションは最大7日間有効なまま残る**。
+- 会員を削除するには `USERS` の `user:<ユーザー名>` キーを消す。ただし**発行済みのセッションは最大7日間有効なまま残る**。
   すぐに失効させたいときは `SESSION_SECRET` を差し替える（全員が再ログインになる）。
   同じ名前で別人が再登録すると、その日の実行回数の枠も共有される。
 - 128文字を超えるパスワードでのログインは、切り詰めずに失敗する。
@@ -164,7 +181,7 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 開発中の試行で、他の利用者がその日使える枠を食わないため。
 
 - **管理者のパスワードは、漏れたときの被害が最も大きい。** 十分に強い値にし、誰にも共有しないこと。
-- 管理者のログインは Secret だけで判定するので、KV が無くても通る。
+- 管理者のログインは Secret だけで判定するので、`QUOTA` と `USERS` が無くても通る。
 - `ADMIN_USERNAME` と同じ名前でも会員登録できる。`username_taken` を返すと、回数制限なしで
   管理者IDを調べられてしまうため。同名の会員がいても、ログインは管理者を先に判定するので実害はない。
 - 役割は署名付きのセッションに入るので、`SESSION_SECRET` を知らない限り書き換えられない。
@@ -268,7 +285,7 @@ JSON は正しくても `quota_not_configured` になる。Namespace ID は秘�
 | --- | --- |
 | モデル変更 | `wrangler.jsonc` の `vars.MODEL` |
 | 講師の口調・出典ルール | `worker/prompt.js` の `SYSTEM_PROMPT` |
-| 会員のパスワード変更・削除 | 手段なし。KV（`QUOTA`）の `user:<ユーザー名>` キーを直接操作する（セッションの失効は上の「ログインとセッション」を参照） |
+| 会員のパスワード変更・削除 | 手段なし。KV（`USERS`）の `user:<ユーザー名>` キーを直接操作する（セッションの失効は上の「ログインとセッション」を参照） |
 | 管理者の有効化・変更 | Worker の Secret（`ADMIN_USERNAME` / `ADMIN_PASSWORD`）を登録・差し替えて再デプロイ |
 | 実行回数の上限 | `wrangler.jsonc` の `vars`（`DAILY_LIMIT` / `PER_CLIENT_LIMIT` / `ADMIN_DAILY_LIMIT`） |
 | セッションの有効期間 | `worker/auth.js` の `SESSION_TTL_MS` |
@@ -317,9 +334,9 @@ Markdown はサーバー側で組み立てるため、画面以外から叩い�
 | `quota_exceeded` | 429 | アプリの上限に到達。`scope` は `total` / `user` / `client` / `admin` |
 | `registration_limited` | 429 | 同じ接続元からの会員登録が1日3件に達した |
 | `rate_limited` | 429 | Claude API 側の利用上限に到達 |
-| `auth_not_configured` | 500 | `SESSION_SECRET` が未設定、または会員の保存先（KV）が無い |
+| `auth_not_configured` | 500 | `SESSION_SECRET` が未設定、会員登録で `USERS` か `QUOTA` が無い、または会員のログインで `USERS` が無い |
 | `server_misconfigured` | 500 | `ANTHROPIC_API_KEY` が未設定 |
-| `quota_not_configured` | 500 | KV が未設定 |
+| `quota_not_configured` | 500 | KV の `QUOTA` が未設定 |
 | `storage_unavailable` | 503 | KV の障害で `/api/login` と `/api/register` が処理できない。しばらくしてから再試行 |
 | `invalid_json` | 502 | 生成結果の形式が不正（再実行で通ることが多い） |
 | `empty_completion` | 502 | 生成結果が空だった |

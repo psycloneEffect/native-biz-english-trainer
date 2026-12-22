@@ -14,11 +14,18 @@
 
 ## [Unreleased]
 
+### 変更
+
+- 公開先を別の Cloudflare アカウントへ移し、公開URLが
+  <https://native-biz-english-trainer.ai-education-services.workers.dev/> に変わった。
+  旧アカウントの会員は 0 件で、移す会員情報は無かった（#42）
+- KV の binding `QUOTA` の接続先を、新しいアカウントの `native_biz_english_trainer_rate_limit` に変えた（#42）
+
 ### 追加予定
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
-## [0.11.0] - 2026-12-17
+## [0.11.0] - 2026-12-22
 
 ### 追加
 
@@ -27,6 +34,34 @@
   ブラウザの「戻る」でトップに戻れる。ログアウト後もトップページに戻る
 - ログイン・会員登録画面に「トップに戻る」リンク。画面だけの変更で、API、Secret、`vars`、
   KV のキーは変えていないため、再ログインは不要
+
+## [0.10.1] - 2026-12-22
+
+### 移行手順（デプロイ担当者向け）
+
+- **KV Namespace を2つ用意する。** 実行回数用（`native_biz_english_trainer_rate_limit`）の binding は
+  `QUOTA`、会員情報用（`native_biz_english_trainer_users`）の binding は `USERS` にする。
+  それぞれの Namespace ID を `wrangler.jsonc` の `kv_namespaces` に書く
+  （このリポジトリの `wrangler.jsonc` には反映済み）
+- **会員情報は移行しない。** `QUOTA` 側の `user:` キーは読まなくなる（読み取りのフォールバックも無い）。
+  旧アカウントの会員は 0 件だった。0.10.0 のコードのまま新しいアカウントで会員登録した人がいれば、
+  登録し直しになる。デプロイ後に `QUOTA` 側の `user:` キーを確認し、残っていれば消す
+- 0.10.0 に戻すと、0.10.1 で登録した会員はログインできなくなる。会員情報は `USERS` に残るので、
+  0.10.1 に戻せば復旧する
+
+### 変更
+
+- 公開先を別の Cloudflare アカウントへ移し、公開URLが
+  <https://native-biz-english-trainer.ai-education-services.workers.dev/> に変わった。
+  旧アカウントの会員は 0 件で、移す会員情報は無かった（#42）
+- KV の binding `QUOTA` の接続先を、新しいアカウントの `native_biz_english_trainer_rate_limit` に変えた（#42）
+- 会員情報（`user:` キー）の保存先を、実行回数の KV（`QUOTA`）から新しい binding `USERS` の KV に分けた。
+  実行回数をリセットするつもりで `QUOTA` 側を消しても、会員が失われないようにするため（#44）
+- 必要な KV が無いときの動きは次のとおり（#44）
+  - 会員登録は `USERS` と `QUOTA` の両方が必要で、欠けると `auth_not_configured`
+  - 会員のログインは `USERS` だけが必要で、無いと `auth_not_configured`
+  - 会員の生成は `QUOTA` が必要で、無いと `quota_not_configured`
+  - 管理者のログインはどちらも要らない
 
 ## [0.10.0] - 2026-12-15
 
@@ -281,6 +316,7 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 
 [Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.11.0...HEAD
 [0.11.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.11.0
+[0.10.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.1
 [0.10.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.0
 [0.9.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.1
 [0.9.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.0

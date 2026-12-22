@@ -6,7 +6,7 @@ Reply to the user in Japanese, including subagent reports.
 
 ## Stack
 
-- Cloudflare Workers with static assets (`public/`) and KV (quota counters)
+- Cloudflare Workers with static assets (`public/`) and two KV namespaces (quota counters and members)
 - Plain JavaScript ES modules. No TypeScript, no JSX, no `package.json`, no build step
 - Frontend: React 18 UMD and `htm`, loaded from CDNs in `public/index.html`
 
@@ -42,7 +42,7 @@ Reply to the user in Japanese, including subagent reports.
 ## Do not change without asking
 
 - Worker `name` in `wrangler.jsonc`: it must match the Worker name in the Cloudflare dashboard (`native-biz-english-trainer` since 2026-12-07). Changing it here alone creates a new Worker and loses its Secrets.
-- KV binding name `QUOTA`, which `worker/quota.js` and `worker/users.js` read.
+- KV binding names `QUOTA` (counters, read by `worker/quota.js`) and `USERS` (members, read by `worker/users.js`).
 - KV key prefix `user:` and the stored member format: changing either loses every registered member.
 - localStorage key `trainer-next-no`: renaming resets users' file numbering.
 - Anything that raises API cost: `MAX_DICTIONARY_LOOKUPS`, `MAX_CONTINUATIONS`, `max_tokens`, `MAX_INPUT_LEN`, `DICT_DOMAINS`, and the quota limits.
