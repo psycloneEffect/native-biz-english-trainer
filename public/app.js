@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.12.0";
+const APP_VERSION = "0.12.1";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -22,7 +22,7 @@ const ERR = {
   storage_unavailable: "一時的にログインや登録ができません。しばらくしてから再度お試しください。",
   registration_limited: "本日の会員登録の上限に達しました。明日もう一度お試しください。",
   quota_not_configured: "サーバー側に実行回数の設定（KV）がありません。",
-  invalid_input: "シチュエーションと、つい言ってしまう表現を入力してください。",
+  invalid_input: "シチュエーションと、教科書通りの表現を入力してください。",
   rate_limited: "APIの利用上限に達しました。時間を置いて再実行してください。",
   invalid_json: "生成結果の形式が不正でした。もう一度Askしてください。",
   empty_completion: "回答が空でした。入力を見直してください。",
@@ -48,7 +48,7 @@ function QuotaBadge({ quota }) {
 /** ヒーロー。NGの吹き出しとOKの吹き出しが入れ替わる様子を示す */
 function Hero() {
   return html`<svg class="art" viewBox="0 0 96 96" width="96" height="96" role="img"
-    aria-label="NGの吹き出しがOKの吹き出しに変わる様子">
+    aria-label="教科書通りの表現がネイティブらしい言い方に変わる様子">
     <path d="M6 14h52a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H26l-12 10V48H6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z"
       transform="translate(4 2)" fill="var(--ng-soft)" stroke="var(--ng)" stroke-width="2.5" stroke-linejoin="round" />
     <line x1="16" y1="26" x2="52" y2="38" stroke="var(--ng)" stroke-width="3" stroke-linecap="round" />
@@ -217,13 +217,13 @@ function Top(props) {
       <${Hero} />
       <div>
         <h1 ref=${h1Ref} tabIndex="-1">その一言、相手にはこう聞こえています</h1>
-        <p>場面とつい言ってしまう英語を入れると、ネイティブの言い方と受け取られ方の違いを1枚のノートにまとめます。</p>
+        <p>教科書通りで正しいはずなのに、相手には不自然に聞こえる。そんな英語を場面に合ったネイティブらしい言い方に言い換え、受け取られ方の違いとあわせて1枚のノートにまとめます。</p>
       </div>
     </header>
 
     <ol class="sheet steps">
       <li><b>場面を書く</b><span>例: 難関資格に合格した同僚から「I finally passed!」と報告された</span></li>
-      <li><b>つい言ってしまう表現を書く</b><span>例: Congratulations.</span></li>
+      <li><b>教科書通りの表現を書く</b><span>例: I congratulate you.</span></li>
       <li><b>ノートを受け取る</b><span>ネイティブならこう言う、の例文と、辞書サイトの出典つきの解説が届きます。</span></li>
     </ol>
 
@@ -448,7 +448,7 @@ function App() {
       <${Hero} />
       <div>
         <h1>その一言、相手にはこう聞こえています</h1>
-        <p>場面とNG表現を入れると、ネイティブの言い方と受け取られ方の違いを1枚のノートにまとめます。</p>
+        <p>場面と、教科書通りで正しいはずの表現を入れると、相手にどう聞こえるかと、ネイティブらしい言い方を1枚のノートにまとめます。</p>
       </div>
     </header>
 
@@ -461,9 +461,9 @@ function App() {
       </label>
 
       <label class="field ng">
-        <span>つい言ってしまう表現</span>
-        <input value=${ng} onInput=${(e) => setNg(e.target.value)} placeholder="Oh great." autocomplete="off" spellcheck="false" />
-        <${ClearButton} show=${!!ng && !busy} label="NG表現" onClear=${() => setNg("")} />
+        <span>教科書通りの表現</span>
+        <input value=${ng} onInput=${(e) => setNg(e.target.value)} placeholder="I congratulate you." autocomplete="off" spellcheck="false" />
+        <${ClearButton} show=${!!ng && !busy} label="教科書通りの表現" onClear=${() => setNg("")} />
       </label>
 
       <label class="field ok">
@@ -521,7 +521,7 @@ function App() {
         <button class="ghost" onClick=${closeResult} disabled=${busy}>閉じる</button>
         <${Toggle} checked=${clearOnClose} onChange=${changeClearOnClose} disabled=${busy}
           label="閉じたら入力をクリア"
-          title="ONにすると「閉じる」でシチュエーション・NG表現・ネイティブ表現を消します（設定はこのブラウザに保存）" />
+          title="ONにすると「閉じる」でシチュエーション・教科書通りの表現・ネイティブ表現を消します（設定はこのブラウザに保存）" />
       </div>
     </section>`}
     <footer class="ver">

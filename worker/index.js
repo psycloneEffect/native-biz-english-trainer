@@ -32,7 +32,7 @@ import { consume, peek } from "./quota.js";
 import { registerUser, verifyUser } from "./users.js";
 
 /** このWorkerのバージョン。public/app.js の APP_VERSION と対で更新する。 */
-const WORKER_VERSION = "0.12.0";
+const WORKER_VERSION = "0.12.1";
 
 const json = (body, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(body), {
