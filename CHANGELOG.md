@@ -25,6 +25,20 @@
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.10.2] - 2026-12-22
+
+### 追加
+
+- favicon と、ホーム画面用のアイコン。これまでは `/favicon.ico` への要求に `index.html` が返り、
+  タブにアイコンが出なかった（#47）
+
+### 変更
+
+- ページ名を「ビジネス英語の言い換えノート | Native Biz-English Trainer」に変えた。
+  サービス名だけでは、何をするページかが伝わらなかったため（#47）
+- ログイン・会員登録画面の見出しを「ビジネス英語の言い換えノート」に変えた。
+  Worker 名と公開URLは変えていない（#47）
+
 ## [0.10.1] - 2026-12-22
 
 ### 移行手順（デプロイ担当者向け）
@@ -304,7 +318,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.2
 [0.10.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.1
 [0.10.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.10.0
 [0.9.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.9.1
