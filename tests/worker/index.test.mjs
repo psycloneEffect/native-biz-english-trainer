@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import worker from "../../worker/index.js";
 import {
-  LESSON, makeEnv, textResponse, stubUpstream, client, freezeClock, silenceConsole, signedCookie,
+  LESSON, makeEnv, textResponse, stubUpstream, client, fakeKv, freezeClock, silenceConsole, signedCookie,
 } from "../helpers/worker-env.mjs";
 
 const INPUT = { situation: "社内会議で依頼を断る", ng: "I can't do it", native: "" };
@@ -18,7 +18,7 @@ const ADMIN_KEY = /^gen:\d{4}-\d{2}-\d{2}:admin$/;
 const USER = { u: "test-user", p: "test-password-not-real" };
 const ADMIN = { u: "test-admin", p: "test-admin-password-not-real" };
 const adminEnv = (o = {}) => makeEnv({ ADMIN_USERNAME: ADMIN.u, ADMIN_PASSWORD: ADMIN.p, ...o });
-/** 実行回数（gen:）の書き込みだけを見る。登録時の user: / reg: の書き込みは含めない。 */
+/** 実行回数（gen:）の書き込みだけを見る。登録時の reg: の書き込みは含めない。 */
 const genPuts = (env) => env.QUOTA.puts.filter((k) => k.startsWith("gen:"));
 const keysOf = (kv, re) => [...kv.store.keys()].filter((k) => re.test(k));
 
@@ -108,13 +108,31 @@ describe("ログイン", () => {
     assert.equal(res.status, 401);
   });
 
-  test("会員ログインは KV が無いと 500 auth_not_configured、管理者は KV が無くても入れる", async () => {
-    const env = adminEnv({ QUOTA: undefined });
-    const { login } = client(worker, env);
-    const member = await login(USER.u, USER.p);
-    assert.equal(member.res.status, 500);
-    assert.equal((await member.res.json()).error, "auth_not_configured");
-    assert.equal((await login(ADMIN.u, ADMIN.p)).res.status, 200);
+  test("会員ログインは USERS が無いと 500 auth_not_configured（QUOTA があっても）", async () => {
+    const env = makeEnv({ USERS: undefined });
+    const { res, cookie } = await client(worker, env).login(USER.u, USER.p);
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { error: "auth_not_configured" });
+    assert.equal(cookie, null);
+    assert.equal(env.QUOTA.puts.length, 0);
+  });
+
+  test("会員ログインは QUOTA が無くてもできる", async () => {
+    // ログインに回数の KV を要求するバグで失敗する
+    const env = makeEnv();
+    await client(worker, env).register(USER.u, USER.p);
+    const { login } = client(worker, makeEnv({ USERS: env.USERS, QUOTA: undefined }));
+    const { res, cookie } = await login(USER.u, USER.p);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).role, "user");
+    assert.ok(cookie);
+  });
+
+  test("管理者は USERS と QUOTA の両方が無くても入れる", async () => {
+    const { login } = client(worker, adminEnv({ USERS: undefined, QUOTA: undefined }));
+    const { res } = await login(ADMIN.u, ADMIN.p);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).role, "admin");
   });
 
   test("大文字・前後の空白を含む名前でもログインできる（正規化される）", async () => {
@@ -148,10 +166,10 @@ describe("会員登録", () => {
     const env = makeEnv();
     const password = "Plain-Text-Pass-Marker-9";
     await client(worker, env).register("Bob_Test", password);
-    const dump = JSON.stringify([...env.QUOTA.store.entries()]);
+    const dump = JSON.stringify([...env.USERS.store.entries(), ...env.QUOTA.store.entries()]);
     assert.ok(!dump.includes(password), "平文のパスワードが KV にある");
     assert.ok(!dump.includes(Buffer.from(password).toString("base64")), "base64 のパスワードが KV にある");
-    const rec = JSON.parse(env.QUOTA.store.get("user:bob_test"));
+    const rec = JSON.parse(env.USERS.store.get("user:bob_test"));
     assert.equal(rec.v, 1);
     assert.equal(rec.iter, 10000);
     assert.match(rec.salt, /^[A-Za-z0-9_-]+$/);
@@ -165,8 +183,8 @@ describe("会員登録", () => {
     const { register } = client(worker, env);
     await register("user-one", USER.p);
     await register("user-two", USER.p);
-    const a = JSON.parse(env.QUOTA.store.get("user:user-one"));
-    const b = JSON.parse(env.QUOTA.store.get("user:user-two"));
+    const a = JSON.parse(env.USERS.store.get("user:user-one"));
+    const b = JSON.parse(env.USERS.store.get("user:user-two"));
     assert.notEqual(a.salt, b.salt);
     assert.notEqual(a.hash, b.hash);
   });
@@ -181,6 +199,7 @@ describe("会員登録", () => {
       assert.equal((await res.json()).error, "invalid_username");
     }
     assert.equal(env.QUOTA.puts.length, 0);
+    assert.equal(env.USERS.puts.length, 0);
   });
 
   test("パスワードは 8〜128 文字、違反は 400 invalid_password で KV に書かない", async () => {
@@ -192,6 +211,7 @@ describe("会員登録", () => {
       assert.equal((await res.json()).error, "invalid_password");
     }
     assert.equal(env.QUOTA.puts.length, 0);
+    assert.equal(env.USERS.puts.length, 0);
   });
 
   test("境界値（名前 3 / 32 文字、パスワード 8 / 128 文字）は受理される", async () => {
@@ -214,11 +234,11 @@ describe("会員登録", () => {
     const env = makeEnv();
     const { call, login, register } = client(worker, env);
     await register("taken-name", USER.p);
-    const before = env.QUOTA.store.get("user:taken-name");
+    const before = env.USERS.store.get("user:taken-name");
     const res = await post(call, { username: "TAKEN-Name", password: "another-password" });
     assert.equal(res.status, 409);
     assert.equal((await res.json()).error, "username_taken");
-    assert.equal(env.QUOTA.store.get("user:taken-name"), before);
+    assert.equal(env.USERS.store.get("user:taken-name"), before);
     assert.equal((await login("taken-name", USER.p)).res.status, 200);
   });
 
@@ -247,14 +267,28 @@ describe("会員登録", () => {
     assert.deepEqual(await res.json(), { error: "invalid_credentials" });
   });
 
-  test("KV の get が例外を投げたら login / register は 503 storage_unavailable", async () => {
-    const broken = { async get() { throw new Error("kv down"); }, async put() { throw new Error("kv down"); } };
-    const { call } = client(worker, makeEnv({ QUOTA: broken }));
+  const brokenKv = () => ({
+    async get() { throw new Error("kv down"); },
+    async put() { throw new Error("kv down"); },
+  });
+
+  test("USERS の get が例外を投げたら login / register は 503 storage_unavailable", async () => {
+    const env = makeEnv({ USERS: brokenKv() });
+    const { call } = client(worker, env);
     for (const path of ["/api/login", "/api/register"]) {
       const res = await call(path, { method: "POST", body: { username: USER.u, password: USER.p } });
       assert.equal(res.status, 503, path);
       assert.deepEqual(await res.json(), { error: "storage_unavailable" });
     }
+  });
+
+  test("QUOTA の障害では register が 503 storage_unavailable になり、会員を書き込まない", async () => {
+    // 回数制限を確認できないまま会員を作るバグで失敗する
+    const env = makeEnv({ QUOTA: brokenKv() });
+    const res = await post(client(worker, env).call, { username: USER.u, password: USER.p });
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { error: "storage_unavailable" });
+    assert.equal(env.USERS.puts.length, 0);
   });
 
   test("register は application/json（charset 付き可）以外の content-type を 400 invalid_body にし、KV に書かない", async () => {
@@ -271,6 +305,7 @@ describe("会員登録", () => {
     // body が文字列の Request は text/plain になる
     assert.equal(none.status, 400);
     assert.equal(env.QUOTA.puts.length, 0);
+    assert.equal(env.USERS.puts.length, 0);
     const ok = await call("/api/register", {
       method: "POST", body: good, headers: { "content-type": "application/json; charset=utf-8" },
     });
@@ -291,10 +326,11 @@ describe("会員登録", () => {
     const s = await (await call("/api/session", { cookie })).json();
     assert.equal(s.role, "user");
     assert.equal(typeof s.quota.user, "number");
-    const rec = JSON.parse(env.QUOTA.store.get("user:sneaky"));
+    const rec = JSON.parse(env.USERS.store.get("user:sneaky"));
     assert.equal(rec.iter, 10000);
     assert.notEqual(rec.hash, "x");
-    assert.deepEqual([...env.QUOTA.store.keys()].filter((k) => k.startsWith("user:")), ["user:sneaky"]);
+    assert.deepEqual([...env.USERS.store.keys()], ["user:sneaky"]);
+    assert.deepEqual(keysOf(env.QUOTA, /^user:/), []);
   });
 
   test("接続元 IP ごとに 1 日 3 件まで、4 件目は 429 registration_limited", async () => {
@@ -308,7 +344,7 @@ describe("会員登録", () => {
     const res = await post(call, { username: "limit-d", password: USER.p }, ip);
     assert.equal(res.status, 429);
     assert.equal((await res.json()).error, "registration_limited");
-    assert.equal(env.QUOTA.store.has("user:limit-d"), false);
+    assert.equal(env.USERS.store.has("user:limit-d"), false);
 
     // 別の IP は影響を受けない
     const other = await post(call, { username: "limit-e", password: USER.p }, { "cf-connecting-ip": "198.51.100.8" });
@@ -317,7 +353,7 @@ describe("会員登録", () => {
     // カウンタのキーは JST 日付 + IP のハッシュで、IP の平文を含まない
     const regKeys = keysOf(env.QUOTA, /^reg:\d{4}-\d{2}-\d{2}:c:[0-9a-f]{16}$/);
     assert.equal(regKeys.length, 2);
-    assert.ok(![...env.QUOTA.store.keys()].some((k) => k.includes("198.51.100")));
+    assert.ok(![...env.QUOTA.store.keys(), ...env.USERS.store.keys()].some((k) => k.includes("198.51.100")));
     assert.ok(regKeys.some((k) => env.QUOTA.store.get(k) === "3"));
   });
 
@@ -334,11 +370,54 @@ describe("会員登録", () => {
     assert.equal(env.QUOTA.store.get(keys[0]), "1");
   });
 
-  test("KV が無いと 500 auth_not_configured", async () => {
-    const { call } = client(worker, makeEnv({ QUOTA: undefined }));
-    const res = await post(call, { username: USER.u, password: USER.p });
-    assert.equal(res.status, 500);
-    assert.equal((await res.json()).error, "auth_not_configured");
+  test("USERS か QUOTA のどちらかが無ければ 500 auth_not_configured で、何も書かない", async () => {
+    // 片方だけの確認で、回数制限なしの登録や会員を保存しない回数消費が起きるバグで失敗する
+    for (const missing of [["USERS"], ["QUOTA"], ["USERS", "QUOTA"]]) {
+      const env = makeEnv(Object.fromEntries(missing.map((k) => [k, undefined])));
+      const res = await post(client(worker, env).call, { username: USER.u, password: USER.p });
+      assert.equal(res.status, 500, missing.join(","));
+      assert.deepEqual(await res.json(), { error: "auth_not_configured" });
+      assert.equal(env.USERS?.puts.length ?? 0, 0, missing.join(","));
+      assert.equal(env.QUOTA?.puts.length ?? 0, 0, missing.join(","));
+    }
+  });
+});
+
+describe("会員と回数の保存先の分離", () => {
+  test("会員は USERS にだけ、回数（reg: / gen:）は QUOTA にだけ書かれる", async (t) => {
+    stubUpstream(t, () => textResponse(LESSON));
+    const env = makeEnv();
+    const { call, login, register } = client(worker, env);
+    await register(USER.u, USER.p);
+    const { cookie } = await login(USER.u, USER.p);
+    assert.equal((await call("/api/generate", { method: "POST", body: INPUT, cookie })).status, 200);
+
+    assert.deepEqual(env.USERS.puts, ["user:" + USER.u]);
+    // reg: が 1 件、gen: が total / 会員 / 接続元の 3 件
+    assert.equal(env.QUOTA.puts.filter((k) => k.startsWith("reg:")).length, 1);
+    assert.equal(genPuts(env).length, 3);
+    assert.equal(env.QUOTA.puts.length, 4);
+  });
+
+  test("QUOTA にだけある user: ではログインできない（フォールバック読み取りをしない）", async () => {
+    const source = makeEnv();
+    await client(worker, source).register(USER.u, USER.p);
+    const record = source.USERS.store.get("user:" + USER.u);
+    assert.ok(record, "前提: 会員の保存値が USERS にある");
+
+    const env = makeEnv({ QUOTA: fakeKv({ ["user:" + USER.u]: record }) });
+    const { res, cookie } = await client(worker, env).login(USER.u, USER.p);
+    assert.equal(res.status, 401);
+    assert.deepEqual(await res.json(), { error: "invalid_credentials" });
+    assert.equal(cookie, null);
+  });
+
+  test("QUOTA にだけある user: は登録の重複判定に使わない", async () => {
+    const env = makeEnv({ QUOTA: fakeKv({ ["user:" + USER.u]: "old-record" }) });
+    const { res } = await client(worker, env).register(USER.u, USER.p);
+    assert.equal(res.status, 200);
+    assert.ok(env.USERS.store.has("user:" + USER.u));
+    assert.equal(env.QUOTA.store.get("user:" + USER.u), "old-record");
   });
 });
 
@@ -373,6 +452,7 @@ describe("旧形式セッション（v なし）の拒否", () => {
     }
     assert.equal(calls.length, 0);
     assert.equal(env.QUOTA.puts.length, 0);
+    assert.equal(env.USERS.puts.length, 0);
   });
 });
 
@@ -391,6 +471,7 @@ describe("セッション", () => {
     const { call, register } = client(worker, env);
     const { cookie } = await register(USER.u, USER.p);
     const putsAfterRegister = env.QUOTA.puts.length; // 登録自体の書き込みは除く
+    const userPutsAfterRegister = env.USERS.puts.length;
     for (let i = 0; i < 2; i++) {
       const body = await (await call("/api/session", { cookie })).json();
       assert.equal(body.authenticated, true);
@@ -398,6 +479,7 @@ describe("セッション", () => {
       assert.deepEqual(body.quota, { user: 2, client: 2, total: 5 });
     }
     assert.equal(env.QUOTA.puts.length, putsAfterRegister);
+    assert.equal(env.USERS.puts.length, userPutsAfterRegister);
   });
 
   test("管理者のセッションは role:admin、上限未設定なら remaining:null", async () => {
@@ -463,6 +545,7 @@ describe("/api/generate の入口", () => {
     assert.equal((await res.json()).error, "unauthorized");
     assert.equal(calls.length, 0);
     assert.equal(env.QUOTA.puts.length, 0);
+    assert.equal(env.USERS.puts.length, 0);
   });
 
   test("GET は 405", async (t) => {
@@ -705,6 +788,7 @@ describe("管理者の実行", () => {
     }
     assert.equal(calls.length, 3);
     assert.equal(env.QUOTA.puts.length, 0);
+    assert.equal(env.USERS.puts.length, 0);
     assert.equal(genPuts(env).length, 0);
     assert.equal(keysOf(env.QUOTA, TOTAL_KEY).length + keysOf(env.QUOTA, USER_KEY).length + keysOf(env.QUOTA, IP_KEY).length, 0);
   });

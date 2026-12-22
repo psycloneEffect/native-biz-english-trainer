@@ -1,8 +1,8 @@
 /**
  * 会員の保存とパスワード検証。
  *
- * 保存先は既存の KV（バインディング QUOTA）。実行回数のキー（gen: / reg:）と
- * 混ざらないよう、キー接頭辞 `user:` で同居させる。新しいバインディングは作らない。
+ * 保存先は会員専用の KV（バインディング USERS）。実行回数の KV（QUOTA）とは分けて、
+ * 実行回数の KV を消しても会員が失われないようにする。キー接頭辞は `user:`。
  *   キー  user:<正規化したユーザー名>
  *   値    JSON { v: 1, salt, hash, iter, createdAt }（salt / hash は base64url）
  *
@@ -71,7 +71,7 @@ export async function registerUser(request, env, rawUsername, rawPassword) {
   // 辞書攻撃で Secret の管理者 ID を特定できてしまう。同名の会員がいても、ログインは
   // Secret との完全一致を先に判定し、役割は署名付きセッションに入るので実害はない。
   const key = KEY_PREFIX + username;
-  if (await env.QUOTA.get(key)) return { ok: false, code: "username_taken" };
+  if (await env.USERS.get(key)) return { ok: false, code: "username_taken" };
 
   // 誰でも登録できるため、1人が会員を量産して会員ごとの上限をすり抜けるのを遅らせる
   // （全体枠の独占は生成側の接続元ごとの上限が防ぐ。詳細は quota.js）。
@@ -83,7 +83,7 @@ export async function registerUser(request, env, rawUsername, rawPassword) {
   const hash = await derive(rawPassword, salt, PBKDF2_ITERATIONS);
   const record = { v: 1, salt: b64url(salt), hash, iter: PBKDF2_ITERATIONS, createdAt: new Date().toISOString() };
   // 存在確認と put の間は不可分でない（ファイル冒頭の既知の制約）
-  await env.QUOTA.put(key, JSON.stringify(record));
+  await env.USERS.put(key, JSON.stringify(record));
   return { ok: true, username };
 }
 
@@ -102,7 +102,7 @@ export async function verifyUser(env, rawUsername, rawPassword) {
   let record = null;
   if (username) {
     // KV の障害は呼び出し側へ投げる（invalid_credentials にしない）。JSON の破損だけ無効扱い
-    const stored = await env.QUOTA.get(KEY_PREFIX + username);
+    const stored = await env.USERS.get(KEY_PREFIX + username);
     try {
       record = JSON.parse(stored);
     } catch {

@@ -4,7 +4,7 @@
  * 認証情報の置き場:
  *   SESSION_SECRET                   セッション署名用のランダム文字列（32文字以上を推奨）。Secret。必須
  *   ADMIN_USERNAME / ADMIN_PASSWORD  管理者（任意）。Secret
- *   会員                             KV（QUOTA）の `user:` キー。パスワードはハッシュ化して保存する
+ *   会員                             KV（USERS）の `user:` キー。パスワードはハッシュ化して保存する
  * 共有アカウント（旧 Secret）は 0.10.0 で廃止した。
  *
  * セッションは署名付きCookie（sid）で保持する。サーバー側に状態を持たないため、

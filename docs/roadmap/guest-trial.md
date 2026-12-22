@@ -26,7 +26,7 @@
 | 項目 | 現状 | 場所 |
 | --- | --- | --- |
 | 認証 | 会員（誰でも登録可、承認なし）と管理者。署名付き Cookie `sid`（7日、`v: 2`、サーバー側に状態なし） | `worker/auth.js`, `worker/users.js` |
-| 会員情報 | KV（`QUOTA`）の `user:` キー。PBKDF2-SHA-256（1万回） | `worker/users.js` |
+| 会員情報 | KV（`QUOTA`。0.10.1 からは `USERS`）の `user:` キー。PBKDF2-SHA-256（1万回） | `worker/users.js` |
 | 回数制限 | KV で日次カウント。判定順は 全体（`DAILY_LIMIT` 30）→ 会員（`PER_CLIENT_LIMIT` 10）→ 接続元（同じ値 10）。API 呼び出し前に加算、KV なしなら停止 | `worker/quota.js` |
 | 登録の上限 | 接続元ごとに 1 日 3 件 | `worker/quota.js` |
 | 接続元の識別 | IPv6 は /64 に集約済み（`ipKey`）。識別子は**無塩** SHA-256 の先頭 16 桁 | `worker/quota.js` |

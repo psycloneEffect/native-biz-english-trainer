@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.10.0";
+const APP_VERSION = "0.10.1";
 
 // ---------- エラー文言 ----------
 const ERR = {

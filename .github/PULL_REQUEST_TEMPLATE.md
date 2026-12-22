@@ -32,7 +32,7 @@ PR タイトルは日本語で、版を上げる場合は末尾に版を付け�
 - [ ] `/api/generate` が受け取る値は `situation`、`ng`、`native` のままである
 - [ ] 秘密情報をコミットしていない
 - [ ] API の費用が増える変更（`max_tokens`、検索回数、上限値など）は、理由を概要に書いた
-- [ ] Worker の `name`、KV の binding `QUOTA`、localStorage の `trainer-next-no` を変えていない
+- [ ] Worker の `name`、KV の binding `QUOTA` と `USERS`、localStorage の `trainer-next-no` を変えていない
 
 ## マージ前後の作業
 
