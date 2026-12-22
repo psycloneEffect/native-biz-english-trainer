@@ -9,7 +9,7 @@ const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.10.1";
+const APP_VERSION = "0.10.2";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -129,7 +129,7 @@ function Login(props) {
     <header>
       <${Hero} />
       <div>
-        <h1>Native Biz-English Trainer</h1>
+        <h1>ビジネス英語の<wbr />言い換えノート</h1>
         <p>${registering
           ? "ユーザー名とパスワードを決めて会員登録してください。登録するとすぐに使えます。"
           : "ログインしてご利用ください。初めての方は会員登録してください。"}</p>
