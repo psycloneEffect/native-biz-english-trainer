@@ -1,0 +1,46 @@
+name: Auto Update Wiki with Gemini
+
+on:
+  push:
+    branches:
+      - main # mainブランチにマージされたら実行
+
+permissions:
+  contents: write # Wikiリポジトリへの書き込み権限
+
+jobs:
+  update-wiki:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 本体リポジトリのコードを取得
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # 直前のコミットとの差分を見るために2を指定
+
+      # 2. Wikiリポジトリを別フォルダ(wiki/)にクローン
+      - name: Checkout Wiki repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+
+      # 3. Gemini CLIを使って差分を解析しWikiを更新
+      - name: Run Gemini to update Wiki
+        uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: |
+            直近のコード変更（git diff HEAD~1 HEAD）と現在のプロジェクト構成を確認し、
+            ./wiki フォルダ内にある既存のMarkdownドキュメントを最新の状態に更新してください。
+            必要に応じてMermaid記法で処理フロー図も追記・修正してください。
+
+      # 4. 更新されたWikiをコミット＆プッシュ
+      - name: Commit and push Wiki changes
+        working-directory: ./wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@github.com"
+          git add .
+          git commit -m "docs: update wiki via Gemini" || exit 0
+          git push
