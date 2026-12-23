@@ -18,6 +18,15 @@
 
 - Claude API 呼び出しのタイムアウト（課題3）
 
+## [0.13.1] - 2026-12-23
+
+### 修正
+
+- ログイン後の画面で、例文が見えているのに Ask を押せなかった問題。3つの欄がすべて空のときは、
+  表示している例文のまま実行できるようにした。実行すると例文が欄に入り、そのまま書き換えられる。
+  一部の欄だけに入力があるときは例文で補わず、これまでどおり必須の2つの欄がそろうまで押せない。
+  Enter キーと「作り直す」は、意図せず実行回数を使わないよう、入力があるときだけ動く
+
 ## [0.13.0] - 2026-12-22
 
 ### 変更
@@ -357,7 +366,8 @@ workers.dev のサブドメインを変更したため、この版から公開UR
 - Claude Messages API + web_search（辞書4サイトに限定）による教材生成
 - Markdown のダウンロードと連番付与
 
-[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/psycloneEffect/native-biz-english-trainer/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.13.1
 [0.13.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.13.0
 [0.12.1]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.1
 [0.12.0]: https://github.com/psycloneEffect/native-biz-english-trainer/releases/tag/v0.12.0
