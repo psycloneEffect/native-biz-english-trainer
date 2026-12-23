@@ -2,14 +2,14 @@
  React は UMD、JSX の代わりに htm を使う。
  出力の構造と Markdown の体裁は shared/schema.js が正本。 */
 import { toMarkdown, safeTitle, pad3 } from "/shared/schema.js";
-import { loadNo, saveNo, loadClearOnClose, saveClearOnClose, inputsAfterClose } from "/prefs.js";
+import { loadNo, saveNo, loadClearOnClose, saveClearOnClose, inputsAfterClose, EXAMPLE_INPUTS, inputsForAsk } from "/prefs.js";
 // toMarkdown は Worker が markdown を返さなかった場合の保険として残す
 
 const { useState, useRef, useMemo, useEffect } = React;
 const html = htm.bind(React.createElement);
 
 /** 画面側のバージョン。worker/index.js の WORKER_VERSION と対で更新する。 */
-const APP_VERSION = "0.13.0";
+const APP_VERSION = "0.13.1";
 
 // ---------- エラー文言 ----------
 const ERR = {
@@ -309,7 +309,12 @@ function App() {
     setNative(next.native);
   }
 
-  const canAsk = !busy && situation.trim() && ng.trim();
+  // 3欄とも空なら例文が入る。必須欄の片方だけが空なら null で、Ask は押せない
+  const askInputs = inputsForAsk({ situation, ng, native });
+  const canAsk = !busy && !!askInputs;
+  // 「作り直す」と Enter は、入力があるときだけ動かす。
+  // 欄を消した後などに、意図せず例文で実行回数を使わないため
+  const canAskTyped = canAsk && !!situation.trim();
 
   // ログイン状態・役割・残り回数をサーバーから取り直す。Cookieは HttpOnly のため画面からは読めない。
   // 起動時だけでなくログイン直後にも呼ぶ。アカウントを切り替えたとき、
@@ -352,6 +357,13 @@ function App() {
   }, [output]);
 
   async function ask() {
+    if (!askInputs) return;
+    // 例文で実行したときは欄にも入れる。何を送ったかが見え、続けて直したり「作り直す」を使えるように
+    if (!situation.trim()) {
+      setSituation(askInputs.situation);
+      setNg(askInputs.ng);
+      setNative(askInputs.native);
+    }
     const ctl = new AbortController();
     ctlRef.current = ctl;
     setBusy(true);
@@ -360,7 +372,7 @@ function App() {
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ situation: situation.trim(), native: native.trim(), ng: ng.trim() }),
+        body: JSON.stringify(askInputs),
         signal: ctl.signal,
       });
       const body = await res.json();
@@ -395,7 +407,7 @@ function App() {
       }
       // 通常は Worker が組み立てた markdown を使う。
       // 版ずれで欠けていた場合だけ、同じモジュールで手元で組み立てる。
-      const md = body.markdown || toMarkdown(body.result, situation.trim());
+      const md = body.markdown || toMarkdown(body.result, askInputs.situation);
       setOutput({ md: md, filename: pad3(no) + "_" + safeTitle(body.result.file_title) + ".md" });
       setView("preview");
       setStatus({ text: "", err: false });
@@ -450,20 +462,20 @@ function App() {
       <label class="field">
         <span>どんなシチュエーションですか？</span>
         <textarea rows="2" value=${situation} onInput=${(e) => setSituation(e.target.value)}
-          placeholder="例: 難関資格に苦労して合格した同僚から「I finally passed!」と報告された"></textarea>
+          placeholder=${"例: " + EXAMPLE_INPUTS.situation}></textarea>
         <${ClearButton} show=${!!situation && !busy} label="シチュエーション" onClear=${() => setSituation("")} />
       </label>
 
       <label class="field ng">
         <span>教科書通りの表現</span>
-        <input value=${ng} onInput=${(e) => setNg(e.target.value)} placeholder="I congratulate you." autocomplete="off" spellcheck="false" />
+        <input value=${ng} onInput=${(e) => setNg(e.target.value)} placeholder=${EXAMPLE_INPUTS.ng} autocomplete="off" spellcheck="false" />
         <${ClearButton} show=${!!ng && !busy} label="教科書通りの表現" onClear=${() => setNg("")} />
       </label>
 
       <label class="field ok">
         <span>ネイティブならこう言う<span class="opt">空欄なら探します</span></span>
-        <input value=${native} onInput=${(e) => setNative(e.target.value)} placeholder="Way to go!" autocomplete="off" spellcheck="false"
-          onKeyDown=${(e) => { if (e.key === "Enter" && canAsk) ask(); }} />
+        <input value=${native} onInput=${(e) => setNative(e.target.value)} placeholder=${EXAMPLE_INPUTS.native} autocomplete="off" spellcheck="false"
+          onKeyDown=${(e) => { if (e.key === "Enter" && canAskTyped) ask(); }} />
         <${ClearButton} show=${!!native && !busy} label="ネイティブ表現" onClear=${() => setNative("")} />
       </label>
 
@@ -511,7 +523,7 @@ function App() {
       </div>
       <div class="actions">
         <button onClick=${download}>Markdownをダウンロード</button>
-        <button class="ghost" onClick=${ask} disabled=${!canAsk}>作り直す</button>
+        <button class="ghost" onClick=${ask} disabled=${!canAskTyped}>作り直す</button>
         <button class="ghost" onClick=${closeResult} disabled=${busy}>閉じる</button>
         <${Toggle} checked=${clearOnClose} onChange=${changeClearOnClose} disabled=${busy}
           label="閉じたら入力をクリア"

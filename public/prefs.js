@@ -1,5 +1,5 @@
 /**
- * 画面の設定をブラウザに保存する処理。
+ * 画面の設定をブラウザに保存する処理と、入力欄の扱いの判断。
  *
  * React やブラウザの描画に依存しない純粋な関数だけを置く。
  * app.js は React の UMD を前提にしていて node:test から読めないため、
@@ -64,4 +64,27 @@ export function saveClearOnClose(on, storage = defaultStorage()) {
 export function inputsAfterClose(inputs, clearOnClose) {
   if (!clearOnClose) return { ...inputs };
   return Object.fromEntries(Object.keys(inputs).map((k) => [k, ""]));
+}
+
+/**
+ * 入力欄に薄く表示する例文。「例文のまま Ask」で送る値も同じものを使う。
+ * 表示と送信が食い違わないよう、プレースホルダーもここから作る。
+ */
+export const EXAMPLE_INPUTS = Object.freeze({
+  situation: "難関資格に苦労して合格した同僚から「I finally passed!」と報告された",
+  ng: "I congratulate you.",
+  native: "Way to go!",
+});
+
+/**
+ * Ask で送る入力を返す。送れないときは null。
+ *
+ * 3欄とも空なら、画面に見えている例文をそのまま使う。
+ * 一部だけ入力があるときは例文で補わない。利用者の場面に無関係な例文が混ざった
+ * ノートになり、実行回数を無駄に使うため。
+ */
+export function inputsForAsk(inputs) {
+  const trimmed = Object.fromEntries(Object.keys(EXAMPLE_INPUTS).map((k) => [k, inputs[k].trim()]));
+  if (Object.values(trimmed).every((v) => !v)) return { ...EXAMPLE_INPUTS };
+  return trimmed.situation && trimmed.ng ? trimmed : null;
 }

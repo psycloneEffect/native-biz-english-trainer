@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   NO_KEY, CLEAR_ON_CLOSE_KEY,
   loadNo, saveNo, loadClearOnClose, saveClearOnClose, inputsAfterClose,
+  EXAMPLE_INPUTS, inputsForAsk,
 } from "../../public/prefs.js";
 import { fakeStorage, throwingStorage } from "../helpers/fake-storage.mjs";
 
@@ -99,4 +100,30 @@ test("保存した番号を読み戻せる", () => {
 test("storage が使えない環境では 1 として扱い、保存しても例外を出さない", () => {
   assert.equal(loadNo(throwingStorage()), 1);
   assert.doesNotThrow(() => saveNo(5, throwingStorage()));
+});
+
+// ---- Ask で送る入力 ----
+
+test("3欄とも空（空白だけを含む）なら例文をそのまま送る", () => {
+  assert.deepEqual(inputsForAsk({ situation: "", ng: "", native: "" }), { ...EXAMPLE_INPUTS });
+  assert.deepEqual(inputsForAsk({ situation: " ", ng: "\n", native: "　" }), { ...EXAMPLE_INPUTS });
+});
+
+test("例文は必須の2欄を満たす", () => {
+  assert.ok(EXAMPLE_INPUTS.situation && EXAMPLE_INPUTS.ng);
+});
+
+test("必須の2欄に入力があれば、前後の空白を除いて送る（ネイティブ表現は例文で補わない）", () => {
+  assert.deepEqual(
+    inputsForAsk({ situation: " 会議に遅れた ", ng: " I am late. ", native: "" }),
+    { situation: "会議に遅れた", ng: "I am late.", native: "" },
+  );
+  assert.equal(inputsForAsk({ situation: "会議に遅れた", ng: "I am late.", native: " Sorry! " }).native, "Sorry!");
+});
+
+test("一部の欄だけに入力があり必須欄がそろわなければ送らない", () => {
+  assert.equal(inputsForAsk({ situation: "会議に遅れた", ng: "", native: "" }), null);
+  assert.equal(inputsForAsk({ situation: "", ng: "I am late.", native: "" }), null);
+  assert.equal(inputsForAsk({ situation: "", ng: "", native: "Sorry!" }), null);
+  assert.equal(inputsForAsk({ situation: "会議に遅れた", ng: "", native: "Sorry!" }), null);
 });
